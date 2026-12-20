@@ -15,20 +15,21 @@ Use Flagr when you want a self-hosted control plane instead of a managed SaaS. O
 ## Docs
 
 - Get started: https://openflagr.github.io/flagr/
-- Integration guide: https://openflagr.github.io/flagr/integration
-- Behavioral contracts: https://openflagr.github.io/flagr/flagr_behavioral_contracts
 - Overview: https://openflagr.github.io/flagr/flagr_overview
 - Use cases: https://openflagr.github.io/flagr/flagr_use_cases
-- Built-in context injection: https://openflagr.github.io/flagr/flagr_injected_context
+- Integration guide: https://openflagr.github.io/flagr/integration
+- Behavioral contracts: https://openflagr.github.io/flagr/flagr_behavioral_contracts
 - Debug console: https://openflagr.github.io/flagr/flagr_debugging
+- API reference (OpenAPI / ReDoc): https://openflagr.github.io/flagr/api_docs/
 - Self-hosting: https://openflagr.github.io/flagr/flagr_self_host
 - Environment variables: https://openflagr.github.io/flagr/flagr_env
 - JSON flag source (GitOps): https://openflagr.github.io/flagr/flagr_json_flag_spec
+- Built-in context injection: https://openflagr.github.io/flagr/flagr_injected_context
 - Notifications: https://openflagr.github.io/flagr/flagr_notifications
-- Exposure logging: https://openflagr.github.io/flagr/flagr_exposure
 - Data recorders & A/B analysis: https://openflagr.github.io/flagr/flagr_eval_exposure_pipeline
+- Exposure logging: https://openflagr.github.io/flagr/flagr_exposure
 - Datar analytics: https://openflagr.github.io/flagr/flagr_datar
-- API reference (OpenAPI / ReDoc): https://openflagr.github.io/flagr/api_docs/
+- Local development: https://openflagr.github.io/flagr/flagr_development
 - Testing: https://openflagr.github.io/flagr/flagr_testing
 - Contributing: https://openflagr.github.io/flagr/CONTRIBUTING
 

@@ -143,17 +143,11 @@ export default defineConfig({
     siteTitle: false,
     nav: [
       { text: "Get started", link: "/" },
-      { text: "Use cases", link: "/flagr_use_cases" },
+      { text: "Integration guide", link: "/integration" },
       { text: "Self-hosting", link: "/flagr_self_host" },
       {
         text: "API reference",
         link: `${CANONICAL_ORIGIN}api_docs/`,
-        target: "_blank",
-        rel: "noopener noreferrer",
-      },
-      {
-        text: "GitHub",
-        link: "https://github.com/openflagr/flagr",
         target: "_blank",
         rel: "noopener noreferrer",
       },
@@ -163,21 +157,17 @@ export default defineConfig({
         text: "Start here",
         items: [
           { text: "Get started", link: "/" },
+          { text: "Overview", link: "/flagr_overview" },
+          { text: "Use cases", link: "/flagr_use_cases" },
+        ],
+      },
+      {
+        text: "Integrate",
+        items: [
           { text: "Integration guide", link: "/integration" },
           {
             text: "Behavioral contracts",
             link: "/flagr_behavioral_contracts",
-          },
-        ],
-      },
-      {
-        text: "Concepts & API",
-        items: [
-          { text: "Overview", link: "/flagr_overview" },
-          { text: "Use cases", link: "/flagr_use_cases" },
-          {
-            text: "Built-in context injection",
-            link: "/flagr_injected_context",
           },
           { text: "Debug console", link: "/flagr_debugging" },
           {
@@ -189,7 +179,7 @@ export default defineConfig({
         ],
       },
       {
-        text: "Deploy & config",
+        text: "Deploy & configure",
         items: [
           { text: "Self-hosting", link: "/flagr_self_host" },
           { text: "Environment variables", link: "/flagr_env" },
@@ -197,23 +187,28 @@ export default defineConfig({
             text: "JSON flag source (GitOps)",
             link: "/flagr_json_flag_spec",
           },
+          {
+            text: "Built-in context injection",
+            link: "/flagr_injected_context",
+          },
           { text: "Notifications", link: "/flagr_notifications" },
         ],
       },
       {
         text: "Analytics",
         items: [
-          { text: "Exposure logging", link: "/flagr_exposure" },
           {
             text: "Data recorders & A/B analysis",
             link: "/flagr_eval_exposure_pipeline",
           },
+          { text: "Exposure logging", link: "/flagr_exposure" },
           { text: "Datar analytics", link: "/flagr_datar" },
         ],
       },
       {
         text: "Development",
         items: [
+          { text: "Local development", link: "/flagr_development" },
           { text: "Testing", link: "/flagr_testing" },
           { text: "Contributing", link: "/CONTRIBUTING" },
         ],

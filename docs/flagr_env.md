@@ -54,7 +54,7 @@ Evaluation reads from the in-memory EvalCache, not the database.
 | `FLAGR_EVALCACHE_REFRESHTIMEOUT` | `59s` | Timeout for one cache fetch. |
 | `FLAGR_EVAL_DEBUG_ENABLED` | `true` | Global switch for `enableDebug` traces. See [Debug console](flagr_debugging.md). |
 | `FLAGR_EVAL_BATCH_SIZE` | `0` | Max batch work units (`0` means unlimited). Applies to POST and GET batch. |
-| `FLAGR_EVAL_GET_MAX_URL_BYTES` | `8192` | Max raw query length for GET eval (`0` disables). See [GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly). |
+| `FLAGR_EVAL_GET_MAX_URL_BYTES` | `8192` | Max raw query length for GET eval (`0` disables). See [GET evaluation](integration.md#get-evaluation-browser-friendly). |
 | `FLAGR_EXPOSURE_BATCH_SIZE` | `100` | Max rows per `POST /exposures` request. |
 
 After a flag update, `variantKey` can stay blank or stale until the next reload. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).

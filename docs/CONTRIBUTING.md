@@ -7,7 +7,7 @@ description: How to contribute to Flagr. Issues, pull requests, and review.
 
 Follow this process to file issues and open pull requests.
 
-- Local setup (including Windows): [Develop Flagr](index.md#develop-flagr)
+- Local setup (including Windows): [Local development](flagr_development.md)
 - Build, test, and code layout: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md) (or run `make help`)
 - Test suite guide: [Testing](flagr_testing.md)
 - Community rules: [Code of Conduct](https://github.com/openflagr/flagr/blob/main/CODE_OF_CONDUCT.md)
