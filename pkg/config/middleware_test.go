@@ -230,18 +230,6 @@ func TestJWTAuthMiddleware(t *testing.T) {
 		assert.Equal(t, http.StatusOK, res.Code)
 	})
 
-	t.Run("it will panic if jwt enabled with an unknown signing method instead of falling back to an empty secret", func(t *testing.T) {
-		Config.JWTAuthEnabled = true
-		Config.JWTAuthSigningMethod = "invalid"
-		Config.JWTAuthSecret = "mysecret"
-		defer func() {
-			Config.JWTAuthEnabled = false
-			Config.JWTAuthSigningMethod = "HS256"
-			Config.JWTAuthSecret = ""
-		}()
-		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
-	})
-
 	t.Run("it will pass if jwt enabled with correct header token encrypted using HS512", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
 		Config.JWTAuthSecret = "mysecret"
@@ -791,72 +779,91 @@ func TestIsFlagsAPIPath(t *testing.T) {
 }
 
 // Auth enabled but misconfigured must fail closed at setup instead of
-// serving with forgeable empty credentials.
-func TestAuthMiddlewareFailsClosed(t *testing.T) {
+// serving with forgeable empty credentials. The validators are pure
+// functions returning errors (setup turns an error into logrus.Fatalf),
+// so they can be table-tested without touching global Config.
+func TestJWTSigningKey(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		method  string
+		secret  string
+		wantAlg string // expected signing method; empty means wantErr
+		wantErr string // substring of the expected error
+	}{
+		{name: "HS256 with secret", method: "HS256", secret: "mysecret", wantAlg: "HS256"},
+		{name: "HS512 with secret", method: "HS512", secret: "mysecret", wantAlg: "HS512"},
+		{name: "RS256 with valid PEM", method: "RS256", secret: testRS256PublicKeyPEM, wantAlg: "RS256"},
+		{name: "HS256 with empty secret", method: "HS256", wantErr: "FLAGR_JWT_AUTH_SECRET is empty"},
+		{name: "HS512 with empty secret", method: "HS512", wantErr: "FLAGR_JWT_AUTH_SECRET is empty"},
+		{name: "RS256 with invalid PEM", method: "RS256", secret: "not-a-pem", wantErr: "not a valid RSA public key PEM"},
+		{name: "RS256 with empty secret", method: "RS256", wantErr: "not a valid RSA public key PEM"},
+		{name: "unknown method with secret set", method: "HS999", secret: "mysecret", wantErr: "is not supported"},
+		{name: "lowercase method is not a fallback", method: "hs256", secret: "mysecret", wantErr: "is not supported"},
+		{name: "empty method is not a fallback", method: "", secret: "mysecret", wantErr: "is not supported"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			method, key, err := jwtSigningKey(tt.method, tt.secret)
+			if tt.wantErr != "" {
+				assert.ErrorContains(t, err, tt.wantErr)
+				assert.Nil(t, method)
+				assert.Nil(t, key)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Equal(t, tt.wantAlg, method.Alg())
+			assert.NotNil(t, key)
+		})
+	}
+}
+
+func TestValidateBasicAuthConfig(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		username string
+		password string
+		wantErr  bool
+	}{
+		{name: "both set", username: "admin", password: "password"},
+		{name: "both empty", wantErr: true},
+		{name: "empty password", username: "admin", wantErr: true},
+		{name: "empty username", password: "password", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := validateBasicAuthConfig(tt.username, tt.password)
+			if tt.wantErr {
+				assert.ErrorContains(t, err, "FLAGR_BASIC_AUTH_USERNAME")
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+// Negative controls: correctly configured auth rejects the empty
+// credentials that the misconfigured setup used to accept.
+func TestAuthMiddlewareRejectsEmptyCredentials(t *testing.T) {
 	h := &okHandler{}
 
-	resetJWT := func() {
-		Config.JWTAuthEnabled = false
-		Config.JWTAuthSigningMethod = "HS256"
-		Config.JWTAuthSecret = ""
-	}
-	resetBasic := func() {
-		Config.BasicAuthEnabled = false
-		Config.BasicAuthUsername = ""
-		Config.BasicAuthPassword = ""
-	}
-
-	t.Run("jwt HS256 with empty secret panics", func(t *testing.T) {
-		Config.JWTAuthEnabled = true
-		Config.JWTAuthSigningMethod = "HS256"
-		Config.JWTAuthSecret = ""
-		defer resetJWT()
-		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
-	})
-
-	t.Run("jwt HS512 with empty secret panics", func(t *testing.T) {
-		Config.JWTAuthEnabled = true
-		Config.JWTAuthSigningMethod = "HS512"
-		Config.JWTAuthSecret = ""
-		defer resetJWT()
-		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
-	})
-
-	t.Run("jwt unknown signing method panics even with a secret set", func(t *testing.T) {
-		for _, method := range []string{"HS999", "hs256", ""} {
-			Config.JWTAuthEnabled = true
-			Config.JWTAuthSigningMethod = method
-			Config.JWTAuthSecret = "mysecret"
-			assert.Panics(t, func() { SetupGlobalMiddleware(h) }, method)
-			resetJWT()
-		}
-	})
-
-	t.Run("jwt RS256 with invalid PEM panics", func(t *testing.T) {
-		Config.JWTAuthEnabled = true
-		Config.JWTAuthSigningMethod = "RS256"
-		Config.JWTAuthSecret = "not-a-pem"
-		defer resetJWT()
-		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
-	})
-
-	t.Run("basic auth with empty username or password panics", func(t *testing.T) {
-		for _, creds := range [][2]string{{"", ""}, {"admin", ""}, {"", "password"}} {
-			Config.BasicAuthEnabled = true
-			Config.BasicAuthUsername = creds[0]
-			Config.BasicAuthPassword = creds[1]
-			assert.Panics(t, func() { SetupGlobalMiddleware(h) }, creds)
-			resetBasic()
-		}
-	})
-
-	// Negative controls: correctly configured auth rejects the empty
-	// credentials that the misconfigured setup used to accept.
 	t.Run("real jwt secret rejects empty-key token", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
 		Config.JWTAuthSigningMethod = "HS256"
 		Config.JWTAuthSecret = "mysecret"
-		defer resetJWT()
+		defer func() {
+			Config.JWTAuthEnabled = false
+			Config.JWTAuthSecret = ""
+		}()
 		hh := SetupGlobalMiddleware(h)
 
 		res := httptest.NewRecorder()
@@ -871,7 +878,11 @@ func TestAuthMiddlewareFailsClosed(t *testing.T) {
 		Config.BasicAuthEnabled = true
 		Config.BasicAuthUsername = "admin"
 		Config.BasicAuthPassword = "password"
-		defer resetBasic()
+		defer func() {
+			Config.BasicAuthEnabled = false
+			Config.BasicAuthUsername = ""
+			Config.BasicAuthPassword = ""
+		}()
 		hh := SetupGlobalMiddleware(h)
 
 		res := httptest.NewRecorder()
