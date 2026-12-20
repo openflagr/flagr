@@ -229,7 +229,7 @@ var Config = struct {
 		* RS256, in this case `FLAGR_JWT_AUTH_SECRET` contains the key in PEM Format
 
 	Note:
-		If the access_token is present in both the header and cookie only the latest will be used
+		If the access_token is present in both the cookie and header, the cookie is checked first
 	*/
 	JWTAuthEnabled              bool     `env:"FLAGR_JWT_AUTH_ENABLED" envDefault:"false"`
 	JWTAuthDebug                bool     `env:"FLAGR_JWT_AUTH_DEBUG" envDefault:"false"`

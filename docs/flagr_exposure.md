@@ -1,8 +1,9 @@
 # Exposure logging
 
-Evaluation assigns a variant. Exposure records that the user **saw** it. Eval volume is fine for many rollouts and dashboards; for **rigid A/B denominators**, log exposure after render. Full rule: [behavioral contracts: eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure).
+Call `POST /api/v1/exposures` after the user sees an experiment variant. Evaluation assigns a variant. Exposure records the impression. See [Eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure).
 
-Client flow when you need impressions: `POST /evaluation` → render → `POST /exposures`. Wire format and warehouse SQL: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md). Architecture: [Overview](flagr_overview.md#architecture).
+- Stream format and warehouse SQL: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md)
+- Architecture: [Overview](flagr_overview.md#architecture)
 
 ## Endpoint
 
@@ -24,45 +25,48 @@ Client flow when you need impressions: `POST /evaluation` → render → `POST /
 }
 ```
 
-Each row also accepts `flagID` and `variantID` instead of (or alongside) key-based fields.
+Each row also accepts `flagID` and `variantID` instead of (or with) key fields.
 
 ### `entityContext`
 
-Same object as evaluation, stored on the record as `evalContext.entityContext`. Segment attributes (`country`, `tier`) and impression fields (`page`, `component`) share one map. There is no separate `metadata` field.
+Same JSON map as evaluation, stored as `evalContext.entityContext`. There is no separate `metadata` field.
 
-> **Warning:** Exposure ingest does **not** re-run segment constraints. Context is copied only.
+> **Warning:** Exposure ingest does not re-run segment constraints. It copies `entityContext` as sent.
 
-Max batch: `FLAGR_EXPOSURE_BATCH_SIZE` (default **100**, `pkg/config/env.go`).
+Maximum rows per request: `FLAGR_EXPOSURE_BATCH_SIZE` (default `100`, `pkg/config/env.go`).
 
-Integration tests: **`TestIntegration_Exposures`** requires this route on current images ([`integration_tests/README.md`](https://github.com/openflagr/flagr/blob/main/integration_tests/README.md)).
+Integration test: `TestIntegration_Exposures` ([`integration_tests/README.md`](https://github.com/openflagr/flagr/blob/main/integration_tests/README.md)).
 
 ## Response
 
-- **200** - `loggedCount`, `message`, optional `errors[]` (`index`, `message`) per row.
-- **400** - empty body or batch over limit.
+- HTTP `200`: returns `loggedCount`, `message`, and optional per-row `errors[]` (`index`, `message`).
+- HTTP `400`: empty body or batch size over `FLAGR_EXPOSURE_BATCH_SIZE`.
 
-`loggedCount` follows [recording gates](flagr_behavioral_contracts.md#recording-gates). Valid rows can return **200** with `loggedCount: 0`.
+When recording gates are off, valid rows return HTTP `200` with `loggedCount: 0`. `loggedCount` increments whenever `FLAGR_RECORDER_ENABLED=true` and `dataRecordsEnabled: true`, even if `FLAGR_RECORDER_TYPE` lists only `datar` (which drops exposure rows). See [Recording gates](flagr_behavioral_contracts.md#recording-gates).
 
 ## Recording and metrics
 
-Exposure rows use the same streaming pipeline as eval with `recordSource: "exposure"`. **Datar** does not count exposures. Statsd: `exposure.ingest`, `exposure.recorded` (tags: `status`, `FlagID`, `FlagKey`).
+Exposures use the same streaming pipeline as evaluations, with `recordSource: "exposure"`. Datar ignores exposures.
 
-Eval-only nodes have **no** exposure API. See [behavioral contracts: eval-only](flagr_behavioral_contracts.md#eval-only).
+Statsd metrics: `exposure.ingest` and `exposure.recorded` (tags: `status`, `FlagID`, `FlagKey`).
 
-## Validation
+Eval-only mode does not register `POST /api/v1/exposures`. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
+
+## Validation rules
 
 | Field | Rule |
 |-------|------|
 | `entityID` | Required |
-| `flagID` / `flagKey` | At least one; if both, must resolve to the same flag |
-| `variantID` / `variantKey` | Optional; if set, must exist on the flag |
-| `flagSnapshotID` | Optional; omitted → current eval-cache snapshot |
+| `entityType` | Optional. Overridden by the flag's `entityType` if set. |
+| `flagID` / `flagKey` | At least one is required. If both resolve, they must match the same flag. If `flagID` resolves and `flagKey` is missing from cache, `flagID` wins. |
+| `variantID` / `variantKey` | Optional. If provided, must exist on the flag. If both are provided, they must match. |
+| `flagSnapshotID` | Optional. If omitted or `<= 0`, uses the current EvalCache snapshot ID. |
 | Disabled flags | Allowed |
 
 ## Authentication
 
-`/exposures` is on the default auth whitelist with `/evaluation` (`FLAGR_JWT_AUTH_WHITELIST_PATHS` / `FLAGR_BASIC_AUTH_WHITELIST_PATHS` in `pkg/config/env.go`). Remove `/api/v1/exposures` from those lists when impressions must be authenticated.
+`/api/v1/exposures` is on the default auth whitelist (`FLAGR_JWT_AUTH_WHITELIST_PATHS` and `FLAGR_BASIC_AUTH_WHITELIST_PATHS` in `pkg/config/env.go`). Remove it if impressions require authentication.
 
-> **Warning:** An open `/exposures` endpoint lets callers post fabricated impressions. Rate-limit at your edge; require auth when integrity matters. Flagr has no in-process rate limiter for this route.
+> **Warning:** An unauthenticated `/api/v1/exposures` endpoint accepts forged impressions. Flagr has no in-process rate limiter for this route. Require auth or rate-limit at your edge.
 
 Design notes: [`docs/plans/2026-06-25-001-exposure-logging-plan.md`](https://github.com/openflagr/flagr/blob/main/docs/plans/2026-06-25-001-exposure-logging-plan.md).

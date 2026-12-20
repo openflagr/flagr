@@ -160,15 +160,14 @@ export default defineConfig({
     ],
     sidebar: [
       {
-        text: "Documentation",
+        text: "Start here",
         items: [
-          { text: "Home", link: "/" },
+          { text: "Get started", link: "/" },
           { text: "Integration guide", link: "/integration" },
           {
             text: "Behavioral contracts",
             link: "/flagr_behavioral_contracts",
           },
-          { text: "Contributing", link: "/CONTRIBUTING" },
         ],
       },
       {
@@ -214,7 +213,10 @@ export default defineConfig({
       },
       {
         text: "Development",
-        items: [{ text: "Testing", link: "/flagr_testing" }],
+        items: [
+          { text: "Testing", link: "/flagr_testing" },
+          { text: "Contributing", link: "/CONTRIBUTING" },
+        ],
       },
     ],
     socialLinks: [

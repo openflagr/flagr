@@ -4,131 +4,124 @@ title: Behavioral contracts
 
 # Behavioral contracts
 
-These are the invariants integrators can rely on. Other pages link here instead of restating them. If another doc disagrees with this page, **this page wins**. If this page and the runtime disagree, **runtime wins** - file a docs bug.
+This page defines the invariants integrators can rely on. Other docs link here instead of repeating these rules.
+
+If another doc disagrees with this page, follow this page. If this page disagrees with the code, follow the code and open a docs issue.
 
 ## Eval vs exposure {#eval-vs-exposure}
 
-Evaluation is the server's **assignment**. Exposure is the client's **impression** that the user actually saw the surface.
+Evaluation returns an assignment. Exposure records that the user saw the rendered surface.
 
-They answer different questions. Prefetches, disabled flags, and no-match blanks all produce evaluations; those rows are not "someone saw the treatment."
+Prefetches, disabled flags, and unmatched evaluations still produce eval calls. Do not use eval counts as A/B impression denominators.
 
-| | **Evaluation** | **Exposure** |
-|---|----------------|--------------|
-| API | `POST /api/v1/evaluation` (and batch; GET variants exist) | `POST /api/v1/exposures` |
-| Meaning | Which variant (if any) for this entity **now** | User **saw** the experiment surface |
-| Typical use | Branch in code; cache `variantKey`, `flagSnapshotID` | Impression after render / in-viewport |
-| Stream tag | `recordSource: "evaluation"` | `recordSource: "exposure"` |
+| Property | Evaluation | Exposure |
+|----------|------------|----------|
+| Endpoint | `POST` or `GET /api/v1/evaluation` (and `/batch`) | `POST /api/v1/exposures` |
+| Meaning | Assigned variant (if any) now | User saw the experiment surface |
+| Typical use | Branch in code. Save `variantKey` and `flagSnapshotID`. | Send after render or viewport entry |
+| Stream field | `recordSource: "evaluation"` | `recordSource: "exposure"` |
 
-**When is eval volume enough?** Many cases only need assignment counts: kill switches, gradual rollouts, server-side config, ops dashboards, and rough traffic splits. Eval (or [Datar](flagr_datar.md)) is fine there.
+Use evaluation counts for kill switches, rollouts, server config, and rough traffic splits.
 
-**When do you need exposure?** For **rigid A/B experiments** where the denominator must be people who actually saw a surface (not prefetches, not never-rendered assignments), send explicit exposure after render. Mixing eval volume into that denominator is how lift gets diluted.
-
-Healthy UI experiment flow when you need impressions: **eval → render → exposure** (batch exposures on unload if you defer). Mechanics: [Exposure logging](flagr_exposure.md), [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md).
+Use explicit exposure events for A/B experiments that need an accurate denominator. Flow: evaluate, render, send exposure. See [Exposure logging](flagr_exposure.md) and [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md).
 
 ## Segment evaluation {#segment-evaluation}
 
-Segments run in **rank order** (lower rank first). For each segment:
+Flagr evaluates segments in rank order (lowest rank first). For each segment:
 
-1. If constraints miss (or there are constraints but no valid `entityContext` map), try the **next** segment.
-2. If constraints match (or the segment has no constraints), run distribution + rollout for that segment, then **stop**. Later segments never run.
+1. If any constraint fails (or `entityContext` is not a valid map when constraints exist), move to the next segment.
+2. If all constraints pass (or the segment has no constraints), run distribution and rollout, then stop. Later segments do not run.
 
-**Match means constraints matched**, not "got a non-empty `variantKey`."
+A segment matches when its constraints match, even if rollout produces an empty `variantKey`.
 
-Low rollout on a matched segment can still yield an empty `variantKey`. That is a holdout / partial rollout, not a fallthrough to the next segment. Put narrow audiences above catch-alls; do not rely on later segments to catch rollout misses.
+A low rollout percent on a matched segment is a holdout. It does not fall through to later segments. Place narrow segments above catch-all segments.
 
-Stickiness: send a stable **`entityID`**. If the client omits it, the evaluator injects a random id **before** bucketing (`randomly_generated_*` in `pkg/handler/eval.go`), so that request is non-sticky by design.
+For sticky assignment, send a stable `entityID`. If omitted, Flagr injects `randomly_generated_<int>` before bucketing (`pkg/handler/eval.go`), making the request non-sticky.
 
-Bucketing algorithm (CRC32, 1000 buckets, in-range rollout): [Overview](flagr_overview.md#rollout-and-deterministic-bucketing). Source: `pkg/handler/eval.go` (`evalSegment`), `pkg/entity/distribution.go`.
+Bucketing uses CRC32 over flag ID salt + `entityID` across 1,000 buckets. See [Rollout and deterministic bucketing](flagr_overview.md#rollout-and-deterministic-bucketing). Source: `pkg/handler/eval.go` (`evalSegment`), `pkg/entity/distribution.go`.
 
 ## Recording gates {#recording-gates}
 
-Recording is opt-in. Three gates must all pass before a row leaves the process:
+Recording is off by default. All three gates must be true to emit a record:
 
 1. `FLAGR_RECORDER_ENABLED=true`
-2. Recorder listed in `FLAGR_RECORDER_TYPE` (e.g. `kafka`, `kinesis`, `pubsub`, `datar`)
-3. Per-flag **`dataRecordsEnabled: true`** (UI or `PUT /api/v1/flags/{id}`)
+2. Recorder name is listed in `FLAGR_RECORDER_TYPE` (`kafka`, `kinesis`, `pubsub`, `datar`)
+3. Per-flag `dataRecordsEnabled: true` (UI toggle or `PUT /api/v1/flags/{id}`)
 
-Streaming recorders and **Datar** share those gates.
+Streaming recorders and Datar share these gates.
 
-**Datar** counts **evaluations only**. It ignores `recordSource: "exposure"`. For warehouse denominators, pair a streaming recorder with the exposure API.
+Datar counts evaluations only. It drops rows with `recordSource: "exposure"`.
 
-When gates are off, valid exposure requests still return **200** with `loggedCount: 0`. Success means "request accepted," not "row written."
+When gates are off, valid `POST /exposures` requests still return HTTP `200` with `loggedCount: 0`.
 
-Wire format and consumer setup: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md). Env reference: [Environment variables](flagr_env.md#guide). Defaults live in `pkg/config/env.go`.
+> **Note:** `POST /exposures` increments `loggedCount` whenever `FLAGR_RECORDER_ENABLED=true` and `dataRecordsEnabled: true`, even if `FLAGR_RECORDER_TYPE` lists only `datar`. Use a streaming recorder (`kafka`, `kinesis`, `pubsub`) to store exposures.
+
+Wire format and setup: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md). Defaults: `pkg/config/env.go`.
 
 ## Blank assignment vs stream rows {#blank-vs-stream}
 
-An empty `variantKey` is a normal evaluation outcome (HTTP 200), not a transport failure. Whether a **stream row** is enqueued is a separate question. With [recording gates](#recording-gates) open:
+An empty `variantKey` is a normal HTTP `200` result. With all [recording gates](#recording-gates) open:
 
-| Outcome | `variantKey` | Stream row (`recordSource: evaluation`)? |
-|---------|--------------|------------------------------------------|
-| Flag missing / not found | blank | **No** (early return; no `logEvalResult`) |
-| Flag `enabled: false` | blank | **No** |
-| Flag has no segments | blank | **No** |
-| Constraints never match any segment | blank | **Yes** (evaluator ran; useful for "assigned but never exposed" analysis) |
-| Constraints match, rollout / distribution yields no variant | blank | **Yes** (`segmentID` stays `0` when no variant was chosen) |
-| Variant assigned | set | **Yes** |
+| Evaluation outcome | `variantKey` | Stream row (`recordSource: "evaluation"`) |
+|--------------------|--------------|-------------------------------------------|
+| Flag missing | blank | No (early return before `logEvalResult`) |
+| Flag `enabled: false` | blank | No |
+| Flag has no segments | blank | No |
+| No segment constraints match | blank | Yes (`segmentID: 0`) |
+| Constraints match, rollout yields no variant | blank | Yes (`segmentID: 0`) |
+| Variant assigned | set | Yes (`segmentID` set to matched segment) |
 
-Exposure rows are independent: see [recording gates](#recording-gates) and [Exposure logging](flagr_exposure.md). Full matrix and frame shape: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md).
+Exposure rows are independent of evaluation rows. See [Recording gates](#recording-gates) and [Exposure logging](flagr_exposure.md).
 
 ## Eval-only mode {#eval-only}
 
-**Usual path:** drivers `json_file` and `json_http` force **eval-only** mode (`setupEvalOnlyMode` in `pkg/config/config.go`). That is the supported GitOps / eval-edge shape.
+Drivers `json_file` and `json_http` automatically enable eval-only mode (`setupEvalOnlyMode` in `pkg/config/config.go`). This is the standard GitOps deployment mode.
 
-`FLAGR_EVAL_ONLY_MODE=true` can also be set explicitly on other drivers; that is an edge case, not the normal product path. Prefer JSON drivers when you want eval-only.
+You can also set `FLAGR_EVAL_ONLY_MODE=true` on SQL drivers, but JSON drivers are the normal path.
 
-Registered surface:
+Registered endpoints in eval-only mode:
 
-- `GET /api/v1/health` (reports `evalOnlyMode: true`)
-- Evaluation APIs (`POST` / `GET /evaluation`, batch, tag eval)
-- `GET /api/v1/export/eval_cache/json` (export)
+- `GET /api/v1/health` (returns `evalOnlyMode: true`)
+- `POST` and `GET /api/v1/evaluation` (and `/batch`)
+- `GET /api/v1/export/eval_cache/json`
 
-CRUD routes are **not registered**. Reads hit the generated 501s; **writes
-under `/api/v1/flags` return 403** with a message pointing at the JSON source
-(`evalOnlyDeny` in `pkg/config/middleware.go`). Matching uses
-`util.HasSafePrefix` (same primitive as JWT/basic whitelist).
+CRUD routes are not registered. Read routes return generated `501` responses. Write requests (`POST`, `PUT`, `PATCH`, `DELETE`) under `/api/v1/flags` return HTTP `403` via `evalOnlyDeny` (`pkg/config/middleware.go`). Path matching uses `util.HasSafePrefix`.
 
-A path with a `..` segment is a prefix-escape (`/api/v1/health/../flags`,
-`%2e%2e`, `%252e%252e`, `..\`). It is rejected with **401** by
-`rejectDotDotPath` (`util.HasDotDot`) **before** auth whitelist or the flags
-deny, so it cannot skip a prefix check and then be Clean()'d into a real
-write. Extra slashes and `.` are still cleaned by `HasSafePrefix`.
+Requests containing a `..` segment (`/api/v1/health/../flags`, `%2e%2e`, `%252e%252e`, `..\`) return HTTP `401` from `rejectDotDotPath` before auth whitelists or `evalOnlyDeny`. Extra slashes and `.` segments are cleaned by `util.HasSafePrefix`.
 
-The UI stays available as a **read-only flag browser**: `evalOnlyMode` on
-`GET /health` is the single source of truth. The UI derives its chrome and
-its read plane from that flag, then reads everything from the export
-endpoint through a frontend mapper (`browser/flagr-ui/src/api/evalOnly.ts`)
-— no CRUD API involved. It shows a banner, hides write affordances, and
-keeps the Debug Console (evaluation works). The backend 403 is the
-enforcement; the UI hiding is UX. Change history lives in Git, so the
-History tab is hidden.
+The UI stays active as a read-only browser:
 
-Absent: CRUD APIs, `POST /exposures`, Datar APIs, SQLite export, and the `flag_snapshot` short-circuit. There is no DB to snapshot, so EvalCache re-fetches the JSON source every poll interval.
+- It reads `evalOnlyMode` from `GET /api/v1/health`.
+- It loads flag data from `GET /api/v1/export/eval_cache/json` via `browser/flagr-ui/src/api/evalOnly.ts`.
+- It shows a read-only banner, hides write controls and the History tab, and keeps the Debug Console enabled.
+- Backend HTTP `403` enforces read-only mode. UI hiding is only for UX.
 
-JSON workflow: [JSON flag source](flagr_json_flag_spec.md). Route wiring: `pkg/handler/handler.go`.
+Unavailable in eval-only mode: CRUD APIs, `POST /exposures`, Datar APIs, SQLite export, and `flag_snapshot` short-circuiting. EvalCache re-fetches the JSON source on every poll interval. Do not set `FLAGR_RECORDER_TYPE=datar` in eval-only mode. Use `kafka`, `kinesis`, or `pubsub` if you record evaluations.
+
+JSON format and workflow: [JSON flag source](flagr_json_flag_spec.md). Route setup: `pkg/handler/handler.go`.
 
 ## EvalCache freshness {#evalcache-freshness}
 
-Hot-path evaluation reads **EvalCache** only. Reloads rebuild lookup maps from the configured fetcher (SQL, file, or HTTP).
+Evaluation reads only from the in-memory EvalCache.
 
-- Interval: `FLAGR_EVALCACHE_REFRESHINTERVAL` (default **3s**)
-- Fetch timeout: `FLAGR_EVALCACHE_REFRESHTIMEOUT` (default **59s**)
+- Poll interval: `FLAGR_EVALCACHE_REFRESHINTERVAL` (default `3s`)
+- Fetch timeout: `FLAGR_EVALCACHE_REFRESHTIMEOUT` (default `59s`)
 
-In **database** mode, each mutating API write creates a `flag_snapshot` row. The cache polls `MAX(flag_snapshot.id)` and skips rebuild when the max is unchanged. External consumers can also poll **`GET /api/v1/flags/snapshots/max_id`**. In **eval-only** mode there is no snapshot table, so every poll refetches.
+In database mode, every mutating API write creates a `flag_snapshot` row. EvalCache checks `MAX(flag_snapshot.id)` and skips reload when it has not changed. External tools can poll `GET /api/v1/flags/snapshots/max_id`.
 
-After you change a flag, **`variantKey` may stay blank or stale** until the next reload. Automated tests should wait at least one refresh interval. This repo's integration suite uses **`waitForEvalReady`**, which polls a real evaluation (not the export endpoint) until the new config is live.
+In eval-only mode, there is no snapshot table. EvalCache fetches the JSON source on every poll interval.
 
-Blank assignment vs whether a stream row is written: [blank vs stream](#blank-vs-stream).
+After a flag update, `variantKey` can stay blank or stale until the next reload. Wait at least one refresh interval in automated tests. This repo's integration tests use `waitForEvalReady` to poll evaluation directly.
 
 Source: `pkg/handler/eval_cache.go`, `pkg/config/env.go`.
 
-## Where to read more
+## Related docs
 
-| Topic | Page |
-|-------|------|
-| HTTP examples (eval, batch, exposures) | [Integration guide](integration.md) |
-| Concepts, bucketing, architecture | [Overview](flagr_overview.md) |
-| Exposure API & validation | [Exposure logging](flagr_exposure.md) |
-| Recorders, frame, A/B SQL | [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md) |
-| Deploy | [Self-hosting](flagr_self_host.md) |
-| Env vars | [Environment variables](flagr_env.md) |
+| Topic | Document |
+|-------|----------|
+| HTTP examples | [Integration guide](integration.md) |
+| Concepts and bucketing | [Overview](flagr_overview.md) |
+| Exposure API and validation | [Exposure logging](flagr_exposure.md) |
+| Recorders and A/B SQL | [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md) |
+| Deployment | [Self-hosting](flagr_self_host.md) |
+| Environment variables | [Environment variables](flagr_env.md) |

@@ -9,8 +9,8 @@
     <a href="https://goreportcard.com/report/github.com/openflagr/flagr" target="_blank">
         <img src="https://goreportcard.com/badge/github.com/openflagr/flagr">
     </a>
-    <a href="https://godoc.org/github.com/openflagr/flagr" target="_blank">
-        <img src="https://img.shields.io/badge/godoc-reference-green.svg">
+    <a href="https://pkg.go.dev/github.com/openflagr/flagr" target="_blank">
+        <img src="https://img.shields.io/badge/pkg.go.dev-reference-green.svg" alt="Go Reference">
     </a>
     <a href="https://github.com/openflagr/flagr/releases" target="_blank">
         <img src="https://img.shields.io/github/release/openflagr/flagr.svg?style=flat&color=green">
@@ -25,22 +25,26 @@
 
 ## What is Flagr?
 
-Flagr is an open-source **Go** service for feature flags, A/B tests, and dynamic configuration. Your app calls **`POST /api/v1/evaluation`** with who is asking (`entityID`, `entityContext`); Flagr returns a **variant** and optional JSON **attachment**.
+Flagr is an open-source Go service for feature flags, A/B tests, and dynamic configuration.
 
-That lets you ship code dark and turn it on per audience, run experiments with sticky assignment, and change runtime config without redeploying. Self-hosted (SQLite, MySQL, PostgreSQL, or JSON/GitOps) with a Vue 3 UI and an official Docker image.
+Send `POST /api/v1/evaluation` with an `entityID` and optional `entityContext`. You can also use `GET /api/v1/evaluation?json=...` for small browser requests. Flagr returns a `variantKey` and an optional `variantAttachment` JSON object.
 
-[`openflagr/flagr`](https://github.com/openflagr/flagr) continues development from the original [`checkr/flagr`](https://github.com/checkr/flagr).
+Use Flagr to turn features on or off, roll them out to target audiences, run sticky experiments, and change runtime config without a redeploy. Run it with SQLite, MySQL, PostgreSQL, or a JSON file/URL in eval-only mode. It includes a Vue 3 UI and an official Docker image.
+
+[`openflagr/flagr`](https://github.com/openflagr/flagr) continues development from [`checkr/flagr`](https://github.com/checkr/flagr).
 
 ## Quick start
 
+Run the Docker image:
+
 ```sh
 docker pull ghcr.io/openflagr/flagr
-docker run -it -p 18000:18000 ghcr.io/openflagr/flagr
+docker run --rm -p 18000:18000 ghcr.io/openflagr/flagr
 
 open http://localhost:18000
 ```
 
-Hosted demo: [try-flagr.onrender.com](https://try-flagr.onrender.com) (may cold-start)
+You can test the hosted demo at [try-flagr.onrender.com](https://try-flagr.onrender.com). It may cold-start.
 
 ```sh
 curl -sS -X POST https://try-flagr.onrender.com/api/v1/evaluation \
@@ -58,13 +62,19 @@ curl -sS -X POST https://try-flagr.onrender.com/api/v1/evaluation \
     <img src="./docs/public/images/demo_readme.png" width="900" alt="Flagr UI">
 </p>
 
-## Docs
+## Documentation
 
-**[Documentation](https://openflagr.github.io/flagr)** covers integration, self-hosting, environment variables, and the [API reference](https://openflagr.github.io/flagr/api_docs).
+Read the [documentation site](https://openflagr.github.io/flagr) for:
+
+- [Integration guide](https://openflagr.github.io/flagr/integration)
+- [Behavioral contracts](https://openflagr.github.io/flagr/flagr_behavioral_contracts)
+- [Self-hosting](https://openflagr.github.io/flagr/flagr_self_host)
+- [Environment variables](https://openflagr.github.io/flagr/flagr_env)
+- [API reference](https://openflagr.github.io/flagr/api_docs/)
 
 ## Performance
 
-[`vegeta`](./benchmark) load test (~2k req/s, sub-ms median in published run):
+Published [`vegeta`](./benchmark) load test output (2,000 req/s, 328 µs median latency):
 
 ```
 Requests      [total, rate]            56521, 2000.04
@@ -85,8 +95,8 @@ Status Codes  [code:count]             200:56521
 
 ## Contribute
 
-Issues and pull requests: [Contributing](https://openflagr.github.io/flagr/CONTRIBUTING). Local commands and code layout: [AGENTS.md](./AGENTS.md) (`make help`).
+Open issues and pull requests according to [Contributing](https://openflagr.github.io/flagr/CONTRIBUTING). Check local commands and code layout in [AGENTS.md](./AGENTS.md) or run `make help`.
 
 ## License
 
-Apache 2.0 ([`openflagr/flagr`](https://github.com/openflagr/flagr), original [`checkr/flagr`](https://github.com/checkr/flagr)).
+Apache 2.0 ([`openflagr/flagr`](https://github.com/openflagr/flagr), originally [`checkr/flagr`](https://github.com/checkr/flagr)).

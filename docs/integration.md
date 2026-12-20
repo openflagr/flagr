@@ -4,40 +4,39 @@ title: Integration guide
 
 # Integration guide
 
-Your first Flagr call is one HTTP request: flag + entity → variant. Everything else on this page is the same idea at scale: many flags, many entities, or an impression after render.
+Send one HTTP request to evaluate a flag for an entity. Base URL: `https://<flagr-host>/api/v1` (prepend `FLAGR_WEB_PREFIX` if configured).
 
-Base URL: `https://<flagr-host>/api/v1` (prepend `FLAGR_WEB_PREFIX` if you set one).
-
-Invariants live in [Behavioral contracts](flagr_behavioral_contracts.md) (eval vs exposure, segment evaluation, blank vs stream, recording gates, cache lag, eval-only). Concepts and bucketing: [Overview](flagr_overview.md). Deploy: [Self-hosting](flagr_self_host.md). REST: [API reference](https://openflagr.github.io/flagr/api_docs).
+- Hard rules: [Behavioral contracts](flagr_behavioral_contracts.md)
+- Concepts and bucketing: [Overview](flagr_overview.md)
+- Deployment: [Self-hosting](flagr_self_host.md)
+- OpenAPI schema: [API reference](https://openflagr.github.io/flagr/api_docs/)
 
 ### Eval vs exposure {#eval-vs-exposure}
 
-`POST /evaluation` assigns a variant. `POST /exposures` records that the user saw it. UI experiments need both. Pure server-side branching usually needs only eval. Details: [Eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure).
+`POST /evaluation` assigns a variant. `POST /exposures` records that the user saw the variant. UI experiments need both. Server-side branching usually needs only evaluation. See [Eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure).
 
-## Endpoints you need
+## Endpoints
 
-| Call | Method | When |
-|------|--------|------|
-| Assign variant | `POST /evaluation` | **Primary** - servers, SDKs, rich `entityContext` |
-| Assign variant (browser) | `GET /evaluation?json=…` | Same JSON as POST in one query param - [GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly) |
-| Assign many | `POST /evaluation/batch` | Many entities and/or flags (or tag filter) |
-| Assign many (browser) | `GET /evaluation/batch?json=…` | Batch body in `json=` - same limits as POST |
-| Log impression | `POST /exposures` | After the user **sees** the treatment |
-| Liveness | `GET /health` | Probes |
+| Action | Endpoint | When to use |
+|--------|----------|-------------|
+| Evaluate one flag | `POST /evaluation` | Primary endpoint for servers, SDKs, and large `entityContext` |
+| Evaluate one flag (browser) | `GET /evaluation?json=...` | Small JSON body in query param. See [GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly) |
+| Evaluate many | `POST /evaluation/batch` | Multiple entities, flags, or tags in one request |
+| Evaluate many (browser) | `GET /evaluation/batch?json=...` | Same body in query param. Same limits as POST |
+| Log impression | `POST /exposures` | Call after the user sees the variant |
+| Health probe | `GET /health` | Liveness checks |
 
-Eval-only replicas (`json_file` / `json_http`) expose evaluation, health, and `GET /api/v1/export/eval_cache/json` only (the UI works as a read-only browser fed by that export; writes under `/api/v1/flags` return 403). See [behavioral contracts: eval-only](flagr_behavioral_contracts.md#eval-only).
+Eval-only mode (`json_file` or `json_http`) registers evaluation, health, and `GET /api/v1/export/eval_cache/json` only. Writes under `/api/v1/flags` return HTTP `403`. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
-## Request model
+## Request fields
 
-Three ideas on every eval request:
+1. `entityID` identifies the subject (user, device, account). Send a stable ID for sticky assignment. If omitted, Flagr generates a random ID (non-sticky).
+2. `entityType` (optional) labels the entity in logs and records. If the flag sets its own `entityType`, the flag value overrides the request value.
+3. `entityContext` (optional) holds JSON fields that constraints match. Use dotted paths for nested keys (for example, `user.tier` for `{"user":{"tier":"pro"}}`). See [Constraint property access](flagr_overview.md#constraint-property-access).
 
-1. **`entityID`** - who you are evaluating (user, device, account). Stability is stickiness: same client-sent ID + unchanged flag → same variant. Omit it and the server injects a random id (non-sticky).
-2. **`entityType`** (optional) - labels the entity in logs and records so `user-42` and `device-42` stay distinct.
-3. **`entityContext`** (optional) - free-form JSON that constraints match. Dotted paths reach nested values (`user.tier` → `{"user":{"tier":"pro"}}`); rules: [Overview: constraint property access](flagr_overview.md#constraint-property-access).
+Pass either `flagID` or `flagKey` to select a flag.
 
-With **`FLAGR_INJECTED_CONTEXT_ENABLED=true`**, Flagr merges server-side keys (`@ts`, `@ts_hour`, configured `@http_*` from request headers) into that map before constraints run. App code does not need to send those keys. See [Built-in context injection](flagr_injected_context.md).
-
-Resolve the flag with **`flagID`** or **`flagKey`**. Either is enough.
+When `FLAGR_INJECTED_CONTEXT_ENABLED=true`, Flagr injects `@ts`, `@ts_hour`, `@ts_weekday`, `@ts_month`, and configured `@http_*` headers before constraints run. On `GET /evaluation/batch`, Flagr injects `@ts*` keys only (no `@http_*` headers). See [Built-in context injection](flagr_injected_context.md).
 
 ## Single evaluation
 
@@ -56,7 +55,7 @@ curl -sS -X POST 'http://localhost:18000/api/v1/evaluation' \
   }'
 ```
 
-Nested context (constraints use dotted paths):
+Nested context with `flagKey`:
 
 ```json
 {
@@ -69,24 +68,24 @@ Nested context (constraints use dotted paths):
 }
 ```
 
-### Response fields to use
+### Response fields
 
 | Field | Use |
 |-------|-----|
-| `variantKey` | Branch in app code; empty ⇒ no assignment ([EvalCache](flagr_behavioral_contracts.md#evalcache-freshness)) |
-| `variantID` | Stable id for exposures and analytics |
-| `variantAttachment` | JSON config for this variant |
-| `flagSnapshotID` | Pass through on `POST /exposures` for warehouse joins |
-| `evalContext` | Echo of entity + match metadata |
-| `enableDebug` + `evalDebugLog` | Segment walk - [Debug console](flagr_debugging.md) |
+| `variantKey` | Branch in app code. Empty string means no assignment. |
+| `variantID` | Stable ID for exposures and analytics. |
+| `variantAttachment` | Optional JSON configuration for the variant. |
+| `flagSnapshotID` | Pass to `POST /exposures` to link impressions to the flag version. |
+| `evalContext` | Echo of the evaluated entity context and metadata. |
+| `evalDebugLog` | Segment trace returned when `enableDebug: true` and `FLAGR_EVAL_DEBUG_ENABLED=true`. See [Debug console](flagr_debugging.md). |
 
-Branch on `variantKey`. Empty means missing flag, disabled flag, or no assigned variant: normal outcomes, not transport failures.
+Branch on `variantKey`. An empty `variantKey` is a normal HTTP `200` result (missing flag, disabled flag, or no assignment).
 
 ## Batch evaluation
 
-One page, many flags? Use `POST /api/v1/evaluation/batch`. One request, one result per entity per selected flag.
+Call `POST /api/v1/evaluation/batch` to evaluate multiple entities or flags in one request.
 
-By ID:
+By flag IDs:
 
 ```json
 {
@@ -101,7 +100,7 @@ By ID:
 }
 ```
 
-By tag (`ANY` = at least one listed tag; `ALL` = every listed tag):
+By tags (`ANY` matches at least one tag. `ALL` matches every tag.):
 
 ```json
 {
@@ -117,17 +116,17 @@ By tag (`ANY` = at least one listed tag; `ALL` = every listed tag):
 }
 ```
 
-Work cap: `len(entities) * (len(flagIDs) + len(flagKeys) + tags estimate)` against `FLAGR_EVAL_BATCH_SIZE` (`0` = unlimited). Duplicate IDs/keys are deduped before the count.
+Batch size limit formula: `len(entities) * (len(flagIDs) + len(flagKeys) + (1 if flagTags non-empty else 0))`. Flagr compares this value to `FLAGR_EVAL_BATCH_SIZE` (`0` means unlimited). Flagr deduplicates `flagIDs` and `flagKeys` first.
 
-**CI gotcha:** a flag you just created is not evaluable until EvalCache reloads. Poll with a real eval (this repo's **`waitForEvalReady`**) until you see a variant. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
+A newly created flag is not evaluable until EvalCache reloads (default `3s`). In tests, poll evaluation (like `waitForEvalReady`) until the flag responds. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
 
-## UI experiment loop
+## UI experiment flow
 
-For rigid A/B tests, count people who **saw** the treatment, not assignment alone ([behavioral contracts: eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure)).
+Count users who saw the treatment, not assignments alone.
 
-1. **`POST /evaluation`** - cache `variantKey`, `variantID`, `flagSnapshotID`.
-2. **Render** only when `variantKey` is non-empty. Low rollout on a matched segment can leave the key empty and does **not** fall through to later segments ([segment evaluation](flagr_behavioral_contracts.md#segment-evaluation)).
-3. **`POST /exposures`** when the surface is visible (mount, viewport, or unload batch).
+1. Call `POST /evaluation`. Store `variantKey`, `variantID`, and `flagSnapshotID`.
+2. Render the variant only when `variantKey` is non-empty. A rollout miss on a matched segment does not fall through to later segments. See [Segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).
+3. Call `POST /exposures` when the UI becomes visible (on mount, in viewport, or batched on unload).
 
 ```bash
 curl -sS -X POST 'http://localhost:18000/api/v1/exposures' \
@@ -145,11 +144,11 @@ curl -sS -X POST 'http://localhost:18000/api/v1/exposures' \
   }'
 ```
 
-Exposure validates against the cache; it does **not** re-run constraints. Pass the `flagSnapshotID` from eval so the warehouse can join impressions to the config that produced them. Full shape: [Exposure logging](flagr_exposure.md). Downstream: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md).
+Exposure ingest validates against EvalCache and does not re-run constraints. Pass `flagSnapshotID` from evaluation for warehouse joins. See [Exposure logging](flagr_exposure.md) and [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md).
 
-## Server-side only (no UI)
+## Server-side evaluation
 
-Timeouts, routing weights, feature paths: call **`POST /evaluation`** (or batch), read **`variantAttachment`**, branch. Skip `POST /exposures` unless you need a formal A/B denominator in a warehouse.
+Call `POST /evaluation` (or batch), read `variantKey` and `variantAttachment`, and branch. Skip `POST /exposures` unless you need an impression denominator in your warehouse.
 
 ## Client libraries
 
@@ -160,15 +159,15 @@ Timeouts, routing weights, feature paths: call **`POST /evaluation`** (or batch)
 | Python | [pyflagr](https://github.com/openflagr/pyflagr) |
 | Ruby | [rbflagr](https://github.com/openflagr/rbflagr) |
 
-## Where to go next
+## Next steps
 
-| Goal | Doc |
-|------|-----|
-| Flag / segment concepts | [Overview](flagr_overview.md), [Use cases](flagr_use_cases.md) |
-| Browser GET eval | [Use cases: GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly) |
-| Time / header targeting | [Built-in context injection](flagr_injected_context.md) |
+| Goal | Document |
+|------|----------|
+| Concepts and bucketing | [Overview](flagr_overview.md), [Use cases](flagr_use_cases.md) |
+| Browser GET evaluation | [GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly) |
+| Time and header targeting | [Built-in context injection](flagr_injected_context.md) |
 | Run Flagr | [Self-hosting](flagr_self_host.md) |
-| Env vars | [Environment variables](flagr_env.md) |
-| GitOps flags | [JSON flag source](flagr_json_flag_spec.md) |
-| Wrong variant | [Debug console](flagr_debugging.md) |
-| Change Flagr itself | [Contributing](CONTRIBUTING.md) |
+| Environment variables | [Environment variables](flagr_env.md) |
+| GitOps JSON flags | [JSON flag source](flagr_json_flag_spec.md) |
+| Debug an assignment | [Debug console](flagr_debugging.md) |
+| Contribute to Flagr | [Contributing](CONTRIBUTING.md) |

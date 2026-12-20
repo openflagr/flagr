@@ -5,24 +5,27 @@ description: Flagr is an open-source Go service for feature flags, A/B tests, an
 
 # Get started
 
-Flagr is an open-source **Go** service for feature flags, A/B tests, and dynamic configuration.
+Flagr is an open-source Go service for feature flags, A/B tests, and dynamic configuration.
 
-Your app calls **`POST /api/v1/evaluation`** with an `entityID` and optional `entityContext`. Flagr returns a `variantKey` and optional `variantAttachment` JSON. One round trip. Sticky for a stable entity. No per-user state store.
+Send `POST /api/v1/evaluation` with an `entityID` and optional `entityContext`. You can also send `GET /api/v1/evaluation?json=...` for small browser payloads. Flagr returns a `variantKey` and an optional `variantAttachment` JSON object. Assignment is sticky for a stable `entityID` and needs no per-user state store.
 
-You can run it against SQLite (local demo), MySQL, or Postgres, or as an eval-only sidecar fed from a JSON file in Git. Same flag can be a kill switch today, an experiment tomorrow, and a runtime config knob the day after, without redeploying the app.
+Run Flagr with SQLite, MySQL, PostgreSQL, or a JSON file/URL in eval-only mode. One flag supports kill switches, rollouts, A/B tests, and runtime config without an app redeploy.
 
-Hard rules (eval vs exposure, segment stop, blank vs stream, recording gates, cache lag): [Behavioral contracts](flagr_behavioral_contracts.md). HTTP copy-paste: [Integration guide](integration.md). Just want something running? Use the demo below.
+- Read hard rules (eval vs exposure, segment stop, blank vs stream, recording gates, cache lag): [Behavioral contracts](flagr_behavioral_contracts.md).
+- Copy HTTP examples: [Integration guide](integration.md).
 
 ## Quick demo
 
+Run the official Docker image:
+
 ```bash
 docker pull ghcr.io/openflagr/flagr
-docker run -it -p 18000:18000 ghcr.io/openflagr/flagr
+docker run --rm -p 18000:18000 ghcr.io/openflagr/flagr
 
 open http://localhost:18000
 ```
 
-No install? Hit the hosted demo at [try-flagr.onrender.com](https://try-flagr.onrender.com) (cold start possible):
+You can also call the hosted demo at [try-flagr.onrender.com](https://try-flagr.onrender.com). It may cold-start.
 
 ```bash
 curl -sS -X POST https://try-flagr.onrender.com/api/v1/evaluation \
@@ -36,60 +39,71 @@ curl -sS -X POST https://try-flagr.onrender.com/api/v1/evaluation \
   }'
 ```
 
-With `enableDebug: true`, the response includes a segment walk so you can see how a constraint like `state == "NY"` becomes a variant.
+Set `enableDebug: true` to return a segment evaluation log.
 
-## What Flagr does
+## Capabilities
 
-One evaluation primitive covers several jobs. Use the map below as a routing table, not a marketing feature list.
-
-| Capability | Where to read more |
-|------------|-------------------|
+| Capability | Documentation |
+|------------|---------------|
 | Feature flags, rollouts, kill switches | [Overview](flagr_overview.md), [Use cases](flagr_use_cases.md) |
-| Browser-friendly eval (`GET ?json=`) | [Use cases: GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly) |
-| Time / header targeting (`@ts`, `@http_*`) | [Built-in context injection](flagr_injected_context.md) |
-| A/B tests + trustworthy denominators | [Exposure logging](flagr_exposure.md), [Data recorders](flagr_eval_exposure_pipeline.md) |
-| Runtime config on variants | [Use cases: dynamic configuration](flagr_use_cases.md#dynamic-configuration) |
-| GitOps / eval-only JSON | [JSON flag source](flagr_json_flag_spec.md) |
-| Deploy, DB, auth, recorders | [Self-hosting](flagr_self_host.md), [Environment variables](flagr_env.md) |
+| Browser evaluation (`GET ?json=`) | [GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly) |
+| Time and header targeting (`@ts`, `@http_*`) | [Built-in context injection](flagr_injected_context.md) |
+| A/B tests and impression counts | [Exposure logging](flagr_exposure.md), [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md) |
+| Runtime config on variants | [Dynamic configuration](flagr_use_cases.md#dynamic-configuration) |
+| GitOps and eval-only JSON mode | [JSON flag source](flagr_json_flag_spec.md) |
+| Deploy, DB, auth, and recorders | [Self-hosting](flagr_self_host.md), [Environment variables](flagr_env.md) |
 
-To clone an existing flag (segments, variants, tags), use `POST /api/v1/flags/{id}/duplicate` or **Duplicate Flag** in the UI ([#724](https://github.com/openflagr/flagr/issues/724)).
+To clone a flag (segments, variants, tags), call `POST /api/v1/flags/{id}/duplicate` or click **Duplicate Flag** in the UI ([#724](https://github.com/openflagr/flagr/issues/724)).
 
 ## Deploy
 
-The demo above is local SQLite. Production (MySQL/Postgres, Compose, Kubernetes, TLS) is in **[Self-hosting](flagr_self_host.md)**. Every env knob lives in [Environment variables](flagr_env.md#source-pkgconfigenvgo). The struct in `pkg/config/env.go` is the source of truth.
+The demo uses local SQLite. For MySQL, PostgreSQL, Docker Compose, Kubernetes, or TLS, read [Self-hosting](flagr_self_host.md).
+
+All environment variables live in [Environment variables](flagr_env.md#source-pkgconfigenvgo). The struct in `pkg/config/env.go` is the source of truth.
 
 ## Develop Flagr
 
-Same `make` targets on Linux, macOS, and Windows. Default DB is SQLite (`flagr.sqlite` in the repo root), so a clone is enough to run the stack.
+Use the same `make` targets on Linux, macOS, and Windows. The default database is `flagr.sqlite` in the repo root.
 
-**Prerequisites:** Go 1.27+ (`go.mod`), Node 26+ for the UI, GNU Make. Then:
+Install prerequisites first:
+
+- Go 1.27+ (see `go.mod`)
+- Node 26+ (for the UI)
+- GNU Make
+
+Clone and run the stack:
 
 ```bash
 git clone https://github.com/openflagr/flagr.git
 cd flagr
-make deps            # swagger + golangci-lint into $(go env GOPATH)/bin
+make deps            # Installs swagger and golangci-lint into $(go env GOPATH)/bin
 make build
-make start           # API :18000 + UI dev :8080
+make start           # Starts API on :18000 and UI dev server on :8080
 make test
 ```
 
-`make deps` tools must be on `PATH` (`$(go env GOPATH)/bin`). Full command catalog: `make help`. Tests: [Testing](flagr_testing.md). How to open a PR: [Contributing](CONTRIBUTING.md). Code layout and CI: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md). Docs site: `make serve-docs` → http://127.0.0.1:8081/flagr/.
+Add `$(go env GOPATH)/bin` to your `PATH`. Run `make help` for all targets.
+
+- Tests: [Testing](flagr_testing.md)
+- Pull requests: [Contributing](CONTRIBUTING.md)
+- Code layout and CI: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)
+- Docs dev server: run `make serve-docs` and open `http://127.0.0.1:8081/flagr/`
 
 ### Windows {#develop-windows}
 
-Native Windows uses the same Makefile through Git Bash (`sh.exe`). Install:
+Windows uses the same Makefile through Git Bash (`sh.exe`).
 
-1. **[Git for Windows](https://git-scm.com/download/win)** — includes Git Bash.
-2. **GNU Make 4.x**, **Go 1.27+**, **Node 26+** (winget):
+1. Install [Git for Windows](https://git-scm.com/download/win).
+2. Install GNU Make 4.x, Go 1.27+, and Node 26+ with `winget`:
 
 ```powershell
 winget install --id ezwinports.make -e
 winget install --id GoLang.Go -e
-winget install --id OpenJS.NodeJS.LTS -e
+winget install --id OpenJS.NodeJS -e # Requires Node 26+ (see Dockerfile and CI)
 ```
 
-3. Put **`C:\Program Files\Git\bin`** on your User `PATH` (ahead of `WindowsApps`, so `sh` / `bash` are Git’s). The Go installer usually adds `%USERPROFILE%\go\bin` as well; keep it so `make deps` tools resolve.
-4. Open a **new** terminal and check:
+3. Add `C:\Program Files\Git\bin` to your User `PATH` before `WindowsApps`. Keep `%USERPROFILE%\go\bin` on `PATH`.
+4. Open a new terminal and verify the tool versions:
 
 ```powershell
 go version          # go1.27 or newer
@@ -98,6 +112,6 @@ make --version      # GNU Make 4.x
 where.exe sh        # ...\Git\bin\sh.exe
 ```
 
-Then the same `make deps`, `make build`, `make start`, `make test` as above. The server binary is `.\flagr.exe`. Drive the UI through `make` (`make run-ui`, `make flagr-ui-check`); PowerShell’s `npm` shim can be blocked by execution policy (`npm.cmd` works if you call npm directly).
+Run `make deps`, `make build`, `make start`, and `make test` from the repo root. The compiled binary is `.\flagr.exe`. Run UI tasks through `make` (`make run-ui`, `make flagr-ui-check`). PowerShell execution policy can block `npm`. Use `npm.cmd` if you run npm directly.
 
-Docker Desktop is only needed for `make test-integration-compose`. `make build-docs` uses `python` (Windows) / `python3` (Unix).
+Install Docker Desktop only if you run `make test-integration-compose`. `make build-docs` uses `python` on Windows and `python3` on Unix.

@@ -1,41 +1,16 @@
-# Datar Aggregate Analytics
+# Datar aggregate analytics
 
-Not every team that runs feature flags has a data pipeline. Sometimes you
-just want to know: *how many evaluations did this flag get this week, split
-by variant and segment?* Standing up Kafka, a consumer, and a warehouse to
-answer that question is overkill. Datar is the answer for that case — an
-optional in-memory aggregate analytics engine built into Flagr. It tallies
-evaluation counts by flag, variant, segment, and hour, then exposes the
-results through two REST endpoints. No external pipeline, no Kafka consumer,
-no separate analytics stack — just one more entry in `FLAGR_RECORDER_TYPE`.
+Datar is an optional in-process recorder that counts evaluations by flag, variant, segment, and UTC hour. It flushes counts to the `datar_hourly_events` table and serves two REST endpoints.
 
 ## When to use
 
-Datar exists in the gap between "no analytics" and "full pipeline." If you
-already run Kafka and a warehouse, you don't need it — your streaming
-recorders give you richer data. Datar is for the team that wants a quick
-dashboard without standing up infrastructure: basic evaluation counts broken
-down by variant and segment, queryable through a REST endpoint, persisted in
-a single table.
+Use Datar for evaluation volume and segment breakdowns without operating Kafka or a warehouse. Prometheus does not label by `segment_id` due to cardinality.
 
-Prometheus covers rate-based metrics and variant-level time-series well, but it
-cannot index by `segment_id` due to high cardinality. Use Datar when you need:
+Do not use Datar for exposure-based A/B tests. It drops `recordSource: "exposure"` rows. Use [Exposure logging](flagr_exposure.md) and a streaming recorder ([Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md)) instead.
 
-- **Segment breakdowns** — how many evaluations each segment received
-- **Historic totals** — cumulative counts (not just rates) over days or weeks
-- **Per-flag dashboards** — a simple summary view across all flags without a
-  separate analytics stack
+Datar is unavailable in [eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
-For **client-reported impressions** and warehouse-style A/B analysis, use
-[Exposure logging](flagr_exposure.md) and
-[Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md) (Kafka,
-Kinesis, or Pub/Sub). Datar does not ingest exposure rows.
-
-## Enabling
-
-Datar runs under the same master switch as every other recorder. Turn that
-switch on with `FLAGR_RECORDER_ENABLED=true`, then add `datar` to the
-`FLAGR_RECORDER_TYPE` list to activate the in-memory aggregator:
+## Enable Datar
 
 ```bash
 export FLAGR_RECORDER_ENABLED=true
@@ -43,41 +18,30 @@ export FLAGR_RECORDER_TYPE=kafka,datar
 export FLAGR_RECORDER_DATAR_FLUSH_INTERVAL=60s    # default
 ```
 
-The `datar_hourly_events` table is created automatically by AutoMigrate on
-startup. No schema migration is needed.
+GORM auto-migrate creates `datar_hourly_events` on startup.
 
-## Recording
+## Recording gates
 
-Datar shares the same recording gates as the streaming recorders described in
-[Recording gates](flagr_behavioral_contracts.md#recording-gates), with one key difference: it
-counts **evaluations only**. Rows carrying `recordSource: exposure` from
-`POST /exposures` are skipped, so impression-based experiments never reach
-Datar's counters.
+Datar uses the same three gates as streaming recorders ([Recording gates](flagr_behavioral_contracts.md#recording-gates)), except it counts evaluations only.
 
-The per-flag `dataRecordsEnabled` setting still applies, and you toggle it
-through `PUT /api/v1/flags/{id}` as usual. A flag must opt in before its
-evaluations are counted.
-
-> **Note:** After creating or updating a flag, wait for EvalCache to reload before evaluations count — [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
+Enable `dataRecordsEnabled: true` per flag via the UI or `PUT /api/v1/flags/{id}`. Wait for EvalCache reload (default `3s`) before expecting counts. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
 
 ## Endpoints
 
-Datar exposes two endpoints: a fleet-wide summary that shows which flags saw
-traffic, and a per-flag breakdown that splits that traffic by variant,
-segment, and day.
+Routes are registered only when `FLAGR_RECORDER_ENABLED=true`, `datar` is in `FLAGR_RECORDER_TYPE`, and eval-only mode is off. Handlers return HTTP `503` if the engine is `nil`.
 
-### GET /api/v1/datar/summary
+Time filters use the half-open UTC interval `[from, to)` (`bucket_hour >= from AND bucket_hour < to`).
 
-Returns flags with aggregate totals over a time window. **Only flags that have
-actual evaluation traffic in the window appear** — zero-traffic flags are
-excluded. Hourly buckets and the default window are UTC.
+### `GET /api/v1/datar/summary`
+
+Returns flags with evaluation traffic in the time window. Flags with zero traffic are excluded.
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
-| `from` | RFC 3339 | 7 days ago (UTC) | Start of time window |
-| `to` | RFC 3339 | now (UTC) | End of time window |
-| `limit` | int | 100 | Max results |
-| `offset` | int | 0 | Result offset |
+| `from` | RFC 3339 | 7 days ago (UTC) | Start of window (inclusive) |
+| `to` | RFC 3339 | now (UTC) | End of window (exclusive) |
+| `limit` | int | `100` | Max results |
+| `offset` | int | `0` | Result offset |
 
 Response:
 
@@ -96,17 +60,14 @@ Response:
 }
 ```
 
-### GET /api/v1/datar/flags/{flagID}/summary
+### `GET /api/v1/datar/flags/{flagID}/summary`
 
-Detailed breakdown for a single flag. Returns traffic grouped by variant,
-segment, and day — all three arrays sorted (descending by count for
-variant/segment, ascending by date for day). Same UTC window as the list
-endpoint.
+Returns evaluation counts for one flag grouped by variant, segment, and UTC day. Variant and segment arrays sort descending by count. Day array sorts ascending by date.
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
-| `from` | RFC 3339 | 7 days ago (UTC) | Start of time window |
-| `to` | RFC 3339 | now (UTC) | End of time window |
+| `from` | RFC 3339 | 7 days ago (UTC) | Start of window (inclusive) |
+| `to` | RFC 3339 | now (UTC) | End of window (exclusive) |
 
 Response:
 
@@ -128,66 +89,34 @@ Response:
 }
 ```
 
-> **Note:** `trafficBySegment` **excludes** rows with `segment_id = 0` (the
-> no-segment-match bucket). Evaluations that matched no segment are still
-> counted in `trafficByVariant` and `trafficByDay`, but do not appear in the
-> per-segment breakdown.
+> **Note:** `trafficBySegment` excludes rows where `segment_id = 0`. Those rows still count in `trafficByVariant` and `trafficByDay`.
 
 ## Data model
 
-What Datar stores follows directly from what it counts. There are no
-per-user rows, no unique-entity counting, no event payloads. Each evaluation
-bumps an in-memory counter keyed by `(flag, variant, segment, hour)`, and a
-background goroutine flushes those counters to one table periodically. The
-trade-off is that you lose entity-level detail — you can't ask "which users
-saw this variant" — but you gain a tiny, fast, zero-dependency store that runs
-alongside evaluation without measurable cost.
+Datar stores no entity IDs and no event payloads. Each evaluation increments an in-memory `sync.Map` counter keyed by `(flag_id, variant_id, segment_id, bucket_hour)` where `bucket_hour` is `time.Now().UTC().Truncate(time.Hour)`.
 
-Counts are bucketed by UTC hour using `time.Now().UTC().Truncate(time.Hour)`. Each row
-in the `datar_hourly_events` table represents one unique combination of:
-
-- `flag_id` — the evaluated flag
-- `bucket_hour` — the truncated hour timestamp
-- `variant_id` — the matched variant
-- `segment_id` — the matched segment (`0` if no segment matched)
-
-A unique composite index on `(flag_id, bucket_hour, variant_id, segment_id)`
-ensures additive UPSERTs work correctly across concurrent instances.
+Table `datar_hourly_events` has a unique composite index on `(flag_id, bucket_hour, variant_id, segment_id)` so concurrent instances perform additive UPSERTs.
 
 ## Resource usage
 
-The design choices above show up here as the cost of running Datar. The hot
-path uses `sync.Map` with atomic increments, which means zero allocations on
-the existing-key path, and the database sees one batch transaction per flush
-interval — nothing more.
+Measured with `go test -bench=. -benchmem -run=^$ ./pkg/datar/...` (`pkg/datar/engine_bench_test.go`, `go1.27.0`, `windows/amd64`, AMD Ryzen 5 7500F):
 
-> **Note:** The numbers below are indicative, not benchmark-verified — the
-> repo currently has no Datar-specific benchmark. Measure on your own hardware
-> before sizing capacity.
+| Benchmark | Time | Bytes allocated | Allocations |
+|-----------|------|-----------------|-------------|
+| `BenchmarkRecord_ExistingKey` | `61.06 ns/op` | `52 B/op` | `2 allocs/op` |
+| `BenchmarkRecord_KeySpace` (10,000 keys) | `76.98 ns/op` | `52 B/op` | `2 allocs/op` |
+| `BenchmarkRecord_NewKeys` | `380.2 ns/op` | `157 B/op` | `3 allocs/op` |
 
-- **CPU**: ~87ns per evaluation on the hot path (existing key), ~98ns for new
-  keys; zero allocations.
-- **RAM**: ~210 bytes per active (flag, variant, segment) tuple; ~2.1 MB for
-  10K keys.
-- **DB writes**: One batch transaction every flush interval (configurable,
-  default 60s).
-- **Table growth**: ~2.4K rows/month per 100 flags (hourly buckets, no
-  retention).
+`Record` allocates on every call because `sync.Map.LoadOrStore(key, new(int32))` boxes `FlushKey` and allocates a new counter pointer before lookup.
+
+- **DB writes:** One batch transaction per flush interval (default `60s`).
+- **Storage:** Up to 720 rows per 30-day month for each active `(flag, variant, segment)` tuple (hourly UTC buckets, no automatic retention).
+
+Re-run the benchmark on your target hardware for capacity planning.
 
 ## Limitations
 
-Datar's simplicity comes from what it *doesn't* do, and knowing those
-boundaries tells you when to reach for a streaming recorder instead:
-
-- **Crash loss** — data is in-memory until the periodic flush. If the process
-  crashes, up to one flush interval of aggregate data is lost (acceptable for
-  dashboard analytics).
-- **No retention policy** — the table grows unbounded. Deploy a cron job or
-  retention policy if needed.
-- **No unique entity counting** — each evaluation is counted once regardless
-  of entity identity (no HyperLogLog or similar).
-- **Evaluations only** — rows with `recordSource: exposure` from
-  `POST /exposures` are not counted. Use a streaming recorder (Kafka, Kinesis,
-  or Pub/Sub) and
-  [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md) for
-  impression-based experiments.
+- **Hard-crash data loss:** Counts stay in memory until flush. Graceful shutdown flushes remaining counts. Each flush retries up to 3 times. A hard crash can lose up to one flush interval.
+- **No retention policy:** Delete old rows externally (for example, via cron).
+- **No unique entity counts:** Every evaluation increments the counter.
+- **Evaluations only:** Exposure rows are ignored.

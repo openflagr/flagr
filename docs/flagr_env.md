@@ -1,14 +1,14 @@
 # Server configuration
 
-Flagr has **no config file**. Every knob is an environment variable bound at startup to one struct: `pkg/config/env.go`. That struct is the source of truth. When this page and the code disagree, the code wins.
+Flagr uses environment variables only. There is no config file.
 
-This page embeds `pkg/config/env.go` from the repo tree at docs build time (every `env` tag and default), then a short operator guide for the variables you actually touch. Niche knobs may appear only in the source block.
+`pkg/config/env.go` defines every variable and default. If this page disagrees with the code, follow the code.
 
-Deploy recipes: [Self-hosting](flagr_self_host.md).
+Deployment recipes: [Self-hosting](flagr_self_host.md).
 
 ## Source (`pkg/config/env.go`) {#source-pkgconfigenvgo}
 
-The block below is the checked-in source at the commit used to build the docs site. You can also open it on GitHub.
+The block below imports `pkg/config/env.go` at docs build time.
 
 [Open on GitHub](https://github.com/openflagr/flagr/blob/main/pkg/config/env.go)
 
@@ -16,7 +16,7 @@ The block below is the checked-in source at the commit used to build the docs si
 
 ## Quick start
 
-The fastest path to a running server is the [Self-hosting](flagr_self_host.md) guide, which covers Docker, Compose, and Kubernetes. If you just want the minimal environment for a MySQL-backed server, copy these four variables and go:
+Minimal MySQL configuration:
 
 ```sh
 export HOST=0.0.0.0
@@ -25,79 +25,74 @@ export FLAGR_DB_DBDRIVER=mysql
 export FLAGR_DB_DBCONNECTIONSTR='user:pass@tcp(127.0.0.1:3306)/flagr?parseTime=true'
 ```
 
-If you'd rather serve flags from a static JSON file or URL with no database at all, set `FLAGR_DB_DBDRIVER` to `json_file` or `json_http`. That puts the server into eval-only mode automatically - see [behavioral contracts - eval-only](flagr_behavioral_contracts.md#eval-only) and the [JSON flag source](flagr_json_flag_spec.md) spec.
+For database-free eval-only mode, set `FLAGR_DB_DBDRIVER` to `json_file` or `json_http`. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only) and [JSON flag source](flagr_json_flag_spec.md).
 
 ## Guide
 
-### Server & HTTP
-
-How the process binds, what it serves, and what it logs. Defaults are fine for local `./flagr`; containers should set `HOST=0.0.0.0` (the official Dockerfile already does).
+### Server and HTTP
 
 | Variable | Default | Notes |
-|----------|---------|--------|
-| `HOST` / `PORT` | `localhost` / `18000` | Bind address (`env.go`); Docker image sets `HOST=0.0.0.0` |
-| `FLAGR_WEB_PREFIX` | *(empty)* | UI + API base path |
-| `FLAGR_UI_ENABLED` | `true` | `false` = API-only |
-| `FLAGR_SNAPSHOTS_DEFAULT_LIMIT` | `0` | Default `limit` for `GET /flags/{flagID}/snapshots` when the request has none; `0` = full history. An explicit `limit` always wins |
-| `FLAGR_LOGRUS_LEVEL` / `FORMAT` | `info` / `text` | Use `json` in production |
-| `FLAGR_PPROF_ENABLED` | `true` | pprof endpoints |
-| `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_*` | on | Exclude hot paths via `…_EXCLUDE_URLS` |
-| `FLAGR_MIDDLEWARE_GZIP_ENABLED` | `true` | |
+|----------|---------|-------|
+| `HOST` / `PORT` | `localhost` / `18000` | Bind address. Official Docker image sets `HOST=0.0.0.0`. |
+| `FLAGR_WEB_PREFIX` | `""` | Base path for UI and API. |
+| `FLAGR_UI_ENABLED` | `true` | Set `false` for API-only mode. |
+| `FLAGR_SNAPSHOTS_DEFAULT_LIMIT` | `0` | Default `limit` for `GET /flags/{flagID}/snapshots` (`0` returns full history). An explicit `limit` query param overrides this value. |
+| `FLAGR_LOGRUS_LEVEL` / `FLAGR_LOGRUS_FORMAT` | `info` / `text` | Use `json` in production. |
+| `FLAGR_PPROF_ENABLED` | `true` | Enables Go pprof endpoints. |
+| `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_*` | enabled | Exclude hot paths with `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_EXCLUDE_URLS`. |
+| `FLAGR_MIDDLEWARE_GZIP_ENABLED` | `true` | Enables gzip compression. |
 
-CORS lives under `FLAGR_CORS_*`, enabled by default with permissive origins. Full list is in the source block; tighten it only for browser-facing lockdowns.
+CORS (`FLAGR_CORS_*`) is enabled by default with permissive origins (`*`). Check `env.go` above to restrict it.
 
-### Evaluation & cache
+### Evaluation and cache
 
-Evaluation never hits the database on the hot path. It reads an in-memory EvalCache rebuilt on a fixed interval.
+Evaluation reads from the in-memory EvalCache, not the database.
 
 | Variable | Default | Notes |
-|----------|---------|--------|
-| `FLAGR_EVALCACHE_REFRESHINTERVAL` | `3s` | EvalCache reload period |
-| `FLAGR_EVALCACHE_REFRESHTIMEOUT` | `59s` | Single fetch timeout |
-| `FLAGR_EVAL_DEBUG_ENABLED` | `true` | + `enableDebug` on request → segment logs ([Debug console](flagr_debugging.md)) |
-| `FLAGR_EVAL_BATCH_SIZE` | `0` | `0` = unlimited batch eval (POST and GET batch) |
-| `FLAGR_EVAL_GET_MAX_URL_BYTES` | `8192` | GET `json=` raw query cap; `0` = off - [use cases](flagr_use_cases.md#get-evaluation-browser-friendly) |
-| `FLAGR_EXPOSURE_BATCH_SIZE` | `100` | Max rows per `POST /exposures` |
+|----------|---------|-------|
+| `FLAGR_EVALCACHE_REFRESHINTERVAL` | `3s` | EvalCache poll interval. |
+| `FLAGR_EVALCACHE_REFRESHTIMEOUT` | `59s` | Timeout for one cache fetch. |
+| `FLAGR_EVAL_DEBUG_ENABLED` | `true` | Global switch for `enableDebug` traces. See [Debug console](flagr_debugging.md). |
+| `FLAGR_EVAL_BATCH_SIZE` | `0` | Max batch work units (`0` means unlimited). Applies to POST and GET batch. |
+| `FLAGR_EVAL_GET_MAX_URL_BYTES` | `8192` | Max raw query length for GET eval (`0` disables). See [GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly). |
+| `FLAGR_EXPOSURE_BATCH_SIZE` | `100` | Max rows per `POST /exposures` request. |
 
-After a flag change, **`variantKey`** can stay blank or stale until the next reload. That lag is a contract, not a bug. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness). Automated tests should wait at least one interval (this repo uses **`waitForEvalReady`**).
+After a flag update, `variantKey` can stay blank or stale until the next reload. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
 
-Eval-only is the usual product path when `FLAGR_DB_DBDRIVER` is `json_file` or `json_http` (`setupEvalOnlyMode` in `pkg/config/config.go`). `FLAGR_EVAL_ONLY_MODE=true` can be set on other drivers as an edge case; prefer JSON drivers for eval-edge deploys. The UI runs as a read-only browser in this mode (`GET /health` reports `evalOnlyMode: true`; write APIs return 403). Surface: [behavioral contracts: eval-only](flagr_behavioral_contracts.md#eval-only).
+`json_file` and `json_http` drivers force eval-only mode automatically (`setupEvalOnlyMode` in `pkg/config/config.go`). Setting `FLAGR_EVAL_ONLY_MODE=true` on SQL drivers is also supported but uncommon. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
 #### Built-in context injection
 
 | Variable | Default | Notes |
-|----------|---------|--------|
-| `FLAGR_INJECTED_CONTEXT_ENABLED` | `false` | Merge `@ts*` and `@http_*` into `entityContext` before eval |
-| `FLAGR_INJECTED_CONTEXT_HTTP_HEADERS` | `""` | Comma-separated headers → `@http_*` keys |
-| `FLAGR_INJECTED_CONTEXT_HTTP_HEADER_PREFIXES` | `""` | Prefix match (e.g. `CF-` for Cloudflare) |
+|----------|---------|-------|
+| `FLAGR_INJECTED_CONTEXT_ENABLED` | `false` | Injects `@ts*` and configured `@http_*` keys before constraints run. |
+| `FLAGR_INJECTED_CONTEXT_HTTP_HEADERS` | `""` | Comma-separated header names to inject. |
+| `FLAGR_INJECTED_CONTEXT_HTTP_HEADER_PREFIXES` | `""` | Comma-separated header prefixes to inject (for example, `CF-`). |
 
-Full guide: [Built-in context injection](flagr_injected_context.md).
+Guide: [Built-in context injection](flagr_injected_context.md).
 
 #### Eval cache export {#eval-cache-export}
 
-A running server can dump its in-memory cache as JSON via `GET /api/v1/export/eval_cache/json`, with optional `enabled`, `ids`, `keys`, `tags`, and `tagsOperator` (`ANY` / `ALL`) query parameters.
+`GET /api/v1/export/eval_cache/json` exports the in-memory cache as JSON. Optional query parameters: `enabled`, `ids`, `keys`, `tags`, and `tagsOperator` (`ANY` or `ALL`).
 
 ### Database
-
-Two variables decide where flags live: the driver and the connection string. Defaults are local SQLite; production typically uses MySQL or Postgres. JSON drivers load flags from a file or URL for read-only eval.
 
 | Variable | Default |
 |----------|---------|
 | `FLAGR_DB_DBDRIVER` | `sqlite3` |
 | `FLAGR_DB_DBCONNECTIONSTR` | `flagr.sqlite` |
 
-| Driver | Role |
-|--------|------|
+| Driver | Use |
+|--------|-----|
 | `sqlite3` | Local dev (default) |
-| `mysql` / `postgres` | Production |
-| `json_file` / `json_http` | Flags from file or URL ([JSON spec](flagr_json_flag_spec.md)) |
-
+| `mysql`, `postgres` | Production shared database |
+| `json_file`, `json_http` | Eval-only JSON source. See [JSON flag source](flagr_json_flag_spec.md) |
 
 ### Authentication
 
-Authentication is off by default, so a freshly started server is open until you turn something on. Flagr supports two layers that can be used independently: basic auth, which guards the UI, and JWT auth, which guards the API. Both layers let you whitelist paths so hot evaluation traffic doesn't have to authenticate - and both ship with defaults that leave `/api/v1/evaluation` and `/api/v1/exposures` open, so turning auth on won't break your integration.
+Authentication is off by default. Basic auth and JWT auth can run independently.
 
-A minimal basic-auth setup is three variables:
+Minimal basic auth config:
 
 ```sh
 FLAGR_BASIC_AUTH_ENABLED=true
@@ -105,32 +100,49 @@ FLAGR_BASIC_AUTH_USERNAME=admin
 FLAGR_BASIC_AUTH_PASSWORD=password
 ```
 
-Both layers fail closed: when auth is enabled with an unusable credential, Flagr refuses to start instead of serving with a key an attacker can guess. Basic auth needs a non-empty username and password. JWT needs a non-blank `FLAGR_JWT_AUTH_SECRET` for `HS256` / `HS512`, a valid RSA public key PEM for `RS256`, and a signing method that is exactly `HS256`, `HS512` or `RS256` (no case-insensitive match, no silent fallback).
+Both auth layers fail closed on invalid configuration and refuse to start:
 
-Whitelist entries match the request path only, not the HTTP method, and the flag-management write endpoints share the `/api/v1/flags` prefix with flag reads. Keep that prefix off the whitelist. The defaults leave `/api/v1/health`, `/api/v1/evaluation`, `/api/v1/exposures`, and the UI bundle under `/static` open; the UI document itself is not whitelisted, so basic auth still challenges it.
+- Basic auth requires non-empty username and password.
+- JWT requires a non-blank `FLAGR_JWT_AUTH_SECRET` for `HS256` or `HS512`.
+- JWT requires a valid RSA public key PEM for `RS256`.
+- `FLAGR_JWT_AUTH_SIGNING_METHOD` must be exactly `HS256`, `HS512`, or `RS256`.
 
-JWT is richer. The variables cover enabling it (`FLAGR_JWT_AUTH_ENABLED`), the shared secret or PEM key (`FLAGR_JWT_AUTH_SECRET`), the signing method (`HS256` / `HS512` / `RS256`), and a set of prefix and exact whitelist paths. All of them are in the source above. JWT tokens can arrive by cookie or by `Authorization: Bearer` header; when both are present, the header wins.
+Whitelist rules match path only (not HTTP method). Write routes share the `/api/v1/flags` prefix with reads, so do not whitelist `/api/v1/flags`.
 
-Prefix whitelist matching (JWT and basic) uses `util.HasSafePrefix`, which calls `util.HasDotDot`. A `..` path segment (including `%2e%2e` / `%252e%252e` and `..\`) never matches a whitelist prefix. Independently, `rejectDotDotPath` rejects those paths with **401** before auth or the eval-only flags deny. [behavioral contracts: eval-only](flagr_behavioral_contracts.md#eval-only).
+- Default prefix whitelists open `/api/v1/health`, `/api/v1/evaluation`, `/api/v1/exposures`, and `/static`.
+- `FLAGR_JWT_AUTH_EXACT_WHITELIST_PATHS` defaults to `",/"`. It applies only when `FLAGR_JWT_AUTH_NO_TOKEN_STATUS_CODE=401` (not the default `307`).
+- `FLAGR_BASIC_AUTH_EXACT_WHITELIST_PATHS` defaults to empty, so basic auth challenges `/`.
 
-Separately, Flagr can identify *who* made a mutation for audit logging without doing full authentication. `FLAGR_HEADER_AUTH_*` reads a user identifier from a header (handy behind a corporate proxy), and `FLAGR_COOKIE_AUTH_*` reads one from a cookie (handy behind something like Cloudflare Zero Trust). These stamp `created_by` / `updated_by` on changes; they don't gate access.
+JWT token extraction (`pkg/config/middleware.go`): Flagr checks the cookie (`FLAGR_JWT_AUTH_COOKIE_TOKEN_NAME`, default `access_token`) first. It falls back to the `Authorization: Bearer` header.
 
-One thing worth calling out: the default JWT whitelist allows unauthenticated exposure logging. If the integrity of your impression stream matters, narrow the whitelist to lock down `/api/v1/exposures` and rate-limit it at the edge. The [Exposure logging](flagr_exposure.md) page walks through the tradeoffs.
+Prefix whitelist matching uses `util.HasSafePrefix` (`util.HasDotDot`), so paths containing `..` (including `%2e%2e`, `%252e%252e`, and `..\`) never match. `rejectDotDotPath` returns HTTP `401` for those paths before auth or `evalOnlyDeny`.
+
+Audit attribution (no access control):
+
+- `FLAGR_HEADER_AUTH_*` reads the actor from a request header.
+- `FLAGR_COOKIE_AUTH_*` reads the actor from a cookie (for example, Cloudflare Zero Trust).
+
+Both populate `created_by` and `updated_by` on mutations.
+
+> **Note:** The default whitelist leaves `POST /api/v1/exposures` unauthenticated. Remove it from the whitelist and rate-limit at your edge if impression integrity matters. See [Exposure logging](flagr_exposure.md).
 
 ### Data recorders {#data-record-destinations}
 
-Recording gates (master switch, recorder type, per-flag `dataRecordsEnabled`): [behavioral contracts: recording gates](flagr_behavioral_contracts.md#recording-gates). Blank assignment vs whether a row is written: [blank vs stream](flagr_behavioral_contracts.md#blank-vs-stream).
+Three gates control recording. See [Recording gates](flagr_behavioral_contracts.md#recording-gates) and [Blank assignment vs stream rows](flagr_behavioral_contracts.md#blank-vs-stream).
 
-`FLAGR_RECORDER_TYPE` is a comma-separated list so you can combine recorders.
+`FLAGR_RECORDER_TYPE` accepts a comma-separated list (for example, `kafka,datar`).
 
-| `FLAGR_RECORDER_TYPE` | Doc |
-|------------------------|-----|
-| `kafka`, `kinesis`, `pubsub` | Eval + exposure stream - [Recorders & A/B](flagr_eval_exposure_pipeline.md) |
-| `datar` | In-process eval counts only - [Datar](flagr_datar.md) (no exposures) |
+| Type | Scope | Documentation |
+|------|-------|---------------|
+| `kafka`, `kinesis`, `pubsub` | Evaluations and exposures | [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md) |
+| `datar` | Evaluations only (stored in DB) | [Datar analytics](flagr_datar.md) |
 
-Streaming recorders ship eval and exposure rows to a broker; Datar keeps in-process evaluation counts and flushes them to the DB. Combining `kafka,datar` is common: live stream plus cheap dashboards. `FLAGR_RECORDER_FRAME_OUTPUT_MODE`: `payload_string` stringifies the payload (and respects encryption); `payload_raw_json` embeds the object (and ignores encryption).
+`FLAGR_RECORDER_FRAME_OUTPUT_MODE`:
 
-The minimal Kafka setup is four variables:
+- `payload_string` (default): JSON-encodes `evalResult` as a string. Respects Kafka encryption (`FLAGR_RECORDER_KAFKA_ENCRYPTED` and `FLAGR_RECORDER_KAFKA_ENCRYPTION_KEY`).
+- `payload_raw_json`: embeds `evalResult` as a JSON object. Ignores encryption.
+
+Minimal Kafka config:
 
 ```sh
 FLAGR_RECORDER_ENABLED=true
@@ -139,26 +151,23 @@ FLAGR_RECORDER_KAFKA_BROKERS=kafka1:9092
 FLAGR_RECORDER_KAFKA_TOPIC=flagr-records
 ```
 
-Everything else under `FLAGR_RECORDER_*` - broker TLS and SASL, compression, Kinesis batch tuning, Pub/Sub credentials - is in the source above. Those knobs exist for production hardening; the defaults are meant to get a row onto a topic, not to survive a misconfigured cluster.
+See the `env.go` source block above for TLS, SASL, compression, Kinesis, and Pub/Sub options.
 
 ### Webhooks
 
-Flagr can fire a webhook whenever a flag changes, which is how teams wire approvals, audit trails, or cache invalidation downstream. The webhook provider is one part of the notification system: you enable it, point it at a URL, give it headers, and it retries with exponential backoff. There's also a toggle for detailed diffs, so the payload can include exactly which fields changed before and after. The full variable set and the retry semantics are on the [Notifications](flagr_notifications.md) page.
+Flagr sends asynchronous HTTP `POST` webhooks on flag mutations. See [Notifications](flagr_notifications.md) for variables, payload format, and retry behavior.
 
 ### Observability
 
-The last group is how you watch the server once it's running. Flagr exports metrics in three shapes - Prometheus scrape, Statsd push, and two hosted APMs - and you typically pick one rather than stacking them.
-
-| Area | Switch |
-|------|--------|
+| Backend | Primary switches |
+|---------|------------------|
 | Prometheus | `FLAGR_PROMETHEUS_ENABLED`, `FLAGR_PROMETHEUS_PATH` |
-| Statsd | `FLAGR_STATSD_ENABLED`, host/port/prefix |
-| Sentry / New Relic | `FLAGR_SENTRY_ENABLED`, `FLAGR_NEWRELIC_ENABLED` |
+| Statsd | `FLAGR_STATSD_ENABLED`, `FLAGR_STATSD_HOST`, `FLAGR_STATSD_PORT`, `FLAGR_STATSD_PREFIX` |
+| Sentry | `FLAGR_SENTRY_ENABLED`, `FLAGR_SENTRY_DSN` |
+| New Relic | `FLAGR_NEWRELIC_ENABLED`, `FLAGR_NEWRELIC_NAME`, `FLAGR_NEWRELIC_KEY` |
 
-Prometheus is the default choice for Kubernetes; Statsd suits traditional infrastructure; Sentry and New Relic are for error tracking and distributed tracing respectively. Each family has its own tuning variables in the source above - latency histograms for Prometheus, APM ports for Statsd, DSNs and app names for the hosted services.
+See `env.go` above for histograms, APM ports, and extra settings.
 
 ## Maintaining this page
 
-When you add or change variables in `pkg/config/env.go`, update the **guide** tables here only if operators need a one-line summary. The embedded **source** is copied from `pkg/config/env.go` by `make build-docs` / `make serve-docs` into `docs/snippets/env.go` at build time.
-
-
+When you change `pkg/config/env.go`, update the guide tables above only if operators need a summary. `make build-docs` and `make serve-docs` copy `pkg/config/env.go` into `docs/snippets/env.go` automatically.
