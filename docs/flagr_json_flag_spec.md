@@ -4,9 +4,9 @@ Serve flags from a JSON file or HTTP URL instead of a database. Drivers `json_fi
 
 In eval-only mode:
 
-- The database, `POST /exposures`, and Datar APIs are disabled. Do not use `FLAGR_RECORDER_TYPE=datar`. Use `kafka`, `kinesis`, or `pubsub` if you record evaluations.
-- The UI runs read-only using `GET /api/v1/export/eval_cache/json`. The Debug Console remains active.
-- Writes under `/api/v1/flags` return HTTP `403`.
+- **Benefits:** PR review for flag changes, instant rollback via `git revert`, zero database infrastructure.
+- **Trade-offs:** No UI writes (writes under `/api/v1/flags` return HTTP `403`), no `POST /exposures`, no Datar APIs, and full JSON refetch every poll interval. Do not set `FLAGR_RECORDER_TYPE=datar`. Use `kafka`, `kinesis`, or `pubsub` if you record evaluations.
+- **Read-only UI:** The UI stays active using `GET /api/v1/export/eval_cache/json` with the Debug Console enabled.
 
 ## Quick start
 
@@ -55,6 +55,14 @@ go build -o flagr-validate ./cmd/flagr-validate/
 - Percent ranges (`0-100`)
 
 Exit codes: `0` valid (warnings allowed), `1` errors found, `2` usage error.
+
+Example GitHub Actions step:
+
+```yaml
+- name: Validate flags.json
+  run: |
+    go run ./cmd/flagr-validate flags.json
+```
 
 > **Note:** `ValidateFlags` does not enforce non-empty `Tag.Value` or uniqueness of explicit numeric IDs.
 

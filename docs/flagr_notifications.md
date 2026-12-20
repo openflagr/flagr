@@ -38,7 +38,7 @@ Webhooks are disabled by default.
 
 ## Delivery behavior
 
-Delivery is best-effort. Make your webhook receiver idempotent.
+Delivery is best-effort. A process crash before delivery drops the event (at-most-once). Retries on HTTP `5xx` or timeouts can deliver duplicates (at-least-once). Make your receiver idempotent (for example, deduplicate on `flag_id`, `operation`, `component_id`, and `timestamp`).
 
 - **Asynchronous:** Runs in a background goroutine. Errors are logged and do not fail the API call.
 - **Concurrency:** A semaphore limits in-flight deliveries to `100`.

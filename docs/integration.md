@@ -4,39 +4,39 @@ title: Integration guide
 
 # Integration guide
 
-Send one HTTP request to evaluate a flag for an entity. Base URL: `https://<flagr-host>/api/v1` (prepend `FLAGR_WEB_PREFIX` if configured).
+Send one HTTP request to evaluate a flag for an entity. Base URL: `https://<flagr-host>/api/v1` (prepend `FLAGR_WEB_PREFIX` if set).
 
-- Hard rules: [Behavioral contracts](flagr_behavioral_contracts.md)
+- Hard guarantees: [Behavioral contracts](flagr_behavioral_contracts.md)
 - Concepts and bucketing: [Overview](flagr_overview.md)
 - Deployment: [Self-hosting](flagr_self_host.md)
 - OpenAPI schema: [API reference](https://openflagr.github.io/flagr/api_docs/)
 
 ### Eval vs exposure {#eval-vs-exposure}
 
-`POST /evaluation` assigns a variant. `POST /exposures` records that the user saw the variant. UI experiments need both. Server-side branching usually needs only evaluation. See [Eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure).
+`POST /evaluation` assigns a variant. `POST /exposures` records that the user saw the variant. UI A/B experiments need both. Server-side flags usually need evaluation only. See [Eval vs exposure](flagr_behavioral_contracts.md#eval-vs-exposure).
 
 ## Endpoints
 
 | Action | Endpoint | When to use |
 |--------|----------|-------------|
-| Evaluate one flag | `POST /evaluation` | Primary endpoint for servers, SDKs, and large `entityContext` |
-| Evaluate one flag (browser) | `GET /evaluation?json=...` | Small JSON body in query param. See [GET evaluation](#get-evaluation-browser-friendly) |
-| Evaluate many | `POST /evaluation/batch` | Multiple entities, flags, or tags in one request |
-| Evaluate many (browser) | `GET /evaluation/batch?json=...` | Same body in query param. Same limits as POST |
+| Evaluate one flag | `POST /evaluation` | Default for servers, SDKs, and large `entityContext` |
+| Evaluate one flag (browser) | `GET /evaluation?json=...` | Small non-sensitive browser requests. See [GET evaluation](#get-evaluation-browser-friendly) |
+| Evaluate many | `POST /evaluation/batch` | Multiple entities, flags, or tags in one round trip |
+| Evaluate many (browser) | `GET /evaluation/batch?json=...` | Batch body in query param (same size limits as POST) |
 | Log impression | `POST /exposures` | Call after the user sees the variant |
-| Health probe | `GET /health` | Liveness checks |
+| Health probe | `GET /health` | Liveness and readiness probes |
 
 Eval-only mode (`json_file` or `json_http`) registers evaluation, health, and `GET /api/v1/export/eval_cache/json` only. Writes under `/api/v1/flags` return HTTP `403`. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
 ## Request fields
 
 1. `entityID` identifies the subject (user, device, account). Send a stable ID for sticky assignment. If omitted, Flagr generates a random ID (non-sticky).
-2. `entityType` (optional) labels the entity in logs and records. If the flag sets its own `entityType`, the flag value overrides the request value.
-3. `entityContext` (optional) holds JSON fields that constraints match. Use dotted paths for nested keys (for example, `user.tier` for `{"user":{"tier":"pro"}}`). See [Constraint property access](flagr_overview.md#constraint-property-access).
+2. `entityType` (optional) labels the entity in logs and records. If the flag defines its own `entityType`, the flag value overrides the request value.
+3. `entityContext` (optional) holds JSON attributes that constraints evaluate. Use dotted paths for nested fields (for example, `user.tier` for `{"user":{"tier":"pro"}}`). See [Constraint property access](flagr_overview.md#constraint-property-access).
 
-Pass either `flagID` or `flagKey` to select a flag.
+Pass `flagID` or `flagKey` to identify the flag.
 
-When `FLAGR_INJECTED_CONTEXT_ENABLED=true`, Flagr injects `@ts`, `@ts_hour`, `@ts_weekday`, `@ts_month`, and configured `@http_*` headers before constraints run. On `GET /evaluation/batch`, Flagr injects `@ts*` keys only (no `@http_*` headers). See [Built-in context injection](flagr_injected_context.md).
+When `FLAGR_INJECTED_CONTEXT_ENABLED=true`, Flagr merges `@ts`, `@ts_hour`, `@ts_weekday`, `@ts_month`, and configured `@http_*` headers before constraints run. On `GET /evaluation/batch`, Flagr injects `@ts*` keys only (no `@http_*` headers). See [Built-in context injection](flagr_injected_context.md).
 
 ## Single evaluation
 
@@ -53,6 +53,27 @@ curl -sS -X POST 'http://localhost:18000/api/v1/evaluation' \
     },
     "flagID": 1
   }'
+```
+
+Example HTTP `200` response:
+
+```json
+{
+  "flagID": 1,
+  "flagKey": "my-feature",
+  "flagSnapshotID": 42,
+  "segmentID": 3,
+  "variantID": 2,
+  "variantKey": "treatment",
+  "variantAttachment": { "timeout_ms": 500 },
+  "evalContext": {
+    "entityID": "user-42",
+    "entityType": "user",
+    "entityContext": { "region": "us-west", "age": 30, "tier": "premium" },
+    "flagID": 1
+  },
+  "timestamp": "2026-06-25T12:00:00Z"
+}
 ```
 
 Nested context with `flagKey`:
@@ -73,17 +94,23 @@ Nested context with `flagKey`:
 | Field | Use |
 |-------|-----|
 | `variantKey` | Branch in app code. Empty string means no assignment. |
-| `variantID` | Stable ID for exposures and analytics. |
-| `variantAttachment` | Optional JSON configuration for the variant. |
-| `flagSnapshotID` | Pass to `POST /exposures` to link impressions to the flag version. |
+| `variantID` | Stable numeric ID for exposures and analytics. |
+| `variantAttachment` | Optional JSON settings for the variant. |
+| `flagSnapshotID` | Pass to `POST /exposures` to link impressions to the exact flag version. |
 | `evalContext` | Echo of the evaluated entity context and metadata. |
 | `evalDebugLog` | Segment trace returned when `enableDebug: true` and `FLAGR_EVAL_DEBUG_ENABLED=true`. See [Debug console](flagr_debugging.md). |
 
-Branch on `variantKey`. An empty `variantKey` is a normal HTTP `200` result (missing flag, disabled flag, or no assignment).
+### Safe fallback pattern
+
+Always code a safe default path. Treat both an empty `variantKey` and a Flagr timeout/network error as the default behavior. Never block a user request indefinitely on a flag lookup.
+
+- Set a short HTTP timeout (for example, `100-500ms` on internal networks).
+- Branch on explicit variant keys (`if variantKey == "treatment"`) and fall back to the default in `else`.
+- An empty `variantKey` is a normal HTTP `200` result (missing flag, disabled flag, unmatched segment, or rollout holdout).
 
 ## Batch evaluation
 
-Call `POST /api/v1/evaluation/batch` to evaluate multiple entities or flags in one request.
+Call `POST /api/v1/evaluation/batch` to evaluate multiple entities or flags in one HTTP round trip.
 
 By flag IDs:
 
@@ -116,21 +143,21 @@ By tags (`ANY` matches at least one tag. `ALL` matches every tag.):
 }
 ```
 
-Batch size limit formula: `len(entities) * (len(flagIDs) + len(flagKeys) + (1 if flagTags non-empty else 0))`. Flagr compares this value to `FLAGR_EVAL_BATCH_SIZE` (`0` means unlimited). Flagr deduplicates `flagIDs` and `flagKeys` first.
+Batch size limit formula: `len(entities) * (len(flagIDs) + len(flagKeys) + (1 if flagTags non-empty else 0))`. Flagr compares this value against `FLAGR_EVAL_BATCH_SIZE` (`0` means unlimited) after deduplicating `flagIDs` and `flagKeys`.
 
-A newly created flag is not evaluable until EvalCache reloads (default `3s`). In tests, poll evaluation (like `waitForEvalReady`) until the flag responds. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
+A newly created or edited flag is not evaluable until EvalCache reloads (default `3s`). In integration tests, poll evaluation directly (like `waitForEvalReady`) until the updated config responds. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
 
 ## GET evaluation (browser-friendly) {#get-evaluation-browser-friendly}
 
-Use `POST` as the default for servers, SDKs, and large `entityContext` payloads. Use `GET` with a URL-encoded `json=` query parameter when you need CORS-simple requests or HTTP caching.
+Use `POST` as the default for servers, SDKs, and large `entityContext` payloads. Use `GET` with a URL-encoded `json=` query parameter when you need CORS-simple browser requests or HTTP caching.
 
 Context: [issue #613](https://github.com/openflagr/flagr/issues/613) and [PR #631](https://github.com/openflagr/flagr/pull/631). The [Debug Console](flagr_debugging.md) uses `POST` only.
 
 | Aspect | POST (default) | GET (optional) |
 |--------|----------------|----------------|
-| Best for | Servers, SDKs, large context, batch | Browser `fetch` without preflight, preload |
+| Best for | Servers, SDKs, large context, batch | Browser `fetch` without CORS preflight, preload |
 | Payload location | JSON body | `?json=` query param (size-capped) |
-| Privacy | Body is not usually in URL logs | Full query string appears in logs, `Referer`, history |
+| Privacy | Body is not usually in URL logs | Full query string appears in access logs, `Referer`, history |
 | Caching | Not cached by default | Cacheable by full URL when non-personalized |
 
 Use `GET` only with small, non-sensitive context and deterministic JSON key order.
@@ -181,7 +208,7 @@ Review auth whitelists before exposing evaluation endpoints publicly. See [Envir
 
 ### URL length limit (`FLAGR_EVAL_GET_MAX_URL_BYTES`)
 
-Flagr measures only the raw query string (`json=...` after URL encoding), not the full URL. If it exceeds `FLAGR_EVAL_GET_MAX_URL_BYTES` (default `8192`), Flagr returns HTTP `400`.
+Flagr measures only the raw query string (`json=...` after URL encoding), not the full URL. Exceeding `FLAGR_EVAL_GET_MAX_URL_BYTES` (default `8192`) returns HTTP `400`.
 
 Source: `pkg/config/env.go`, `pkg/handler/eval.go`. Run `go test ./pkg/handler -run TestGetEvalQuerySizesDocumentsTypicalPayloads -v` to inspect fixtures.
 
@@ -200,7 +227,7 @@ Reverse proxies and load balancers enforce their own limits (for example, Apache
 
 ## UI experiment flow
 
-Count users who saw the treatment, not assignments alone.
+Count users who saw the variant, not assignments alone.
 
 1. Call `POST /evaluation`. Store `variantKey`, `variantID`, and `flagSnapshotID`.
 2. Render the variant only when `variantKey` is non-empty. A rollout miss on a matched segment does not fall through to later segments. See [Segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).

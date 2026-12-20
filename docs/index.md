@@ -7,11 +7,11 @@ description: Flagr is an open-source Go service for feature flags, A/B tests, an
 
 Flagr is an open-source tool for feature flags, A/B tests, and app configuration.
 
-Use it to turn features on or off, roll out changes gradually, run experiments, and update settings without redeploying your app.
+Use it to turn features on or off, release changes to specific users, run experiments, and update settings without redeploying your app.
 
-Your app asks Flagr what a user should see. Flagr returns the same answer every time for that user, plus optional JSON settings. You can run it with a database (SQLite, MySQL, or PostgreSQL) or from a JSON file in Git.
+Your app asks Flagr what a user should see. Flagr returns the same answer every time for that user, plus optional JSON settings. Run it with a database (SQLite, MySQL, or PostgreSQL) or from a JSON file in Git.
 
-- Learn the basics: [Overview](flagr_overview.md)
+- Learn the building blocks: [Overview](flagr_overview.md)
 - Connect your app: [Integration guide](integration.md)
 - Read key guarantees: [Behavioral contracts](flagr_behavioral_contracts.md)
 
@@ -40,7 +40,21 @@ curl -sS -X POST https://try-flagr.onrender.com/api/v1/evaluation \
   }'
 ```
 
-Set `enableDebug: true` to see why Flagr picked the result.
+Example response:
+
+```json
+{
+  "flagID": 1,
+  "flagKey": "my-flag",
+  "flagSnapshotID": 12,
+  "segmentID": 3,
+  "variantID": 2,
+  "variantKey": "treatment",
+  "variantAttachment": { "color": "green" }
+}
+```
+
+Your app branches on `variantKey` and reads optional settings from `variantAttachment`. Set `enableDebug: true` to see why Flagr picked that result.
 
 ## What you can do
 

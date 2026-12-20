@@ -43,16 +43,16 @@ make build && ./flagr --port 18000
 
 For TLS, pass `--scheme=https` and the certificate flags. Local full stack: `make start` (see [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)).
 
-## Deployment modes
+## Choosing a deployment mode
 
-`FLAGR_DB_DBDRIVER` determines available features. JSON drivers enable [eval-only mode](flagr_behavioral_contracts.md#eval-only).
+`FLAGR_DB_DBDRIVER` determines storage, horizontal scaling, and available APIs. JSON drivers automatically enable [eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
-| Mode | `FLAGR_DB_DBDRIVER` | Notes |
-|------|---------------------|-------|
-| Demo | `sqlite3` (default) | Ephemeral unless you mount the DB path |
-| Production CRUD + UI | `mysql` or `postgres` | Shared DB with GORM auto-migrate on startup |
-| Eval-only (GitOps) | `json_file` or `json_http` | Read-only UI. See [JSON flag source](flagr_json_flag_spec.md) |
-| Headless API | SQL driver + `FLAGR_UI_ENABLED=false` | Serves API routes only |
+| Mode | `FLAGR_DB_DBDRIVER` | Multi-replica | UI writes | Exposures & Datar | Best for |
+|------|---------------------|---------------|-----------|-------------------|----------|
+| Local demo | `sqlite3` (default) | No | Yes | Yes | Trials and single-node dev |
+| Production CRUD + UI | `mysql` or `postgres` | Yes | Yes | Yes | Teams managing flags in the UI or API |
+| Eval-only (GitOps) | `json_file` or `json_http` | Yes | Read-only | No | Teams managing flags via Git PRs |
+| Headless API | SQL + `FLAGR_UI_ENABLED=false` | Yes | API only | Yes | Internal services with no UI |
 
 ## Database setup
 
@@ -129,13 +129,16 @@ The UI is served at `/flagr/`. The API is served at `/flagr/api/v1/...`.
 
 ## Production checklist
 
+Flagr ships with permissive defaults for local demos. Review these settings before exposing an instance:
+
 | Area | Action |
 |------|--------|
 | Network | Set `HOST=0.0.0.0` in containers |
-| Logs | Set `FLAGR_LOGRUS_FORMAT=json` |
-| Security and ops | Review auth, CORS, recorders, and pprof in [Environment variables](flagr_env.md#guide) |
+| Logs | Set `FLAGR_LOGRUS_FORMAT=json` and `FLAGR_DB_DBCONNECTION_DEBUG=false` (avoids logging DB credentials on error) |
+| Auth | Enable basic auth or JWT auth. Remove `/api/v1/exposures` from the whitelist if impressions require auth. |
+| Attack surface | Restrict `FLAGR_CORS_ALLOWED_ORIGINS` (default `*`) and set `FLAGR_PPROF_ENABLED=false` if not needed |
 | Recording | Verify all three gates in [Recording gates](flagr_behavioral_contracts.md#recording-gates) |
-| Backups | Back up the SQL database, dump `GET /api/v1/export/eval_cache/json`, or track JSON in Git |
+| Backups | Back up the SQL database, dump `GET /api/v1/export/eval_cache/json`, or store JSON in Git |
 
 ## Verify the server
 

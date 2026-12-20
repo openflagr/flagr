@@ -192,6 +192,8 @@ Segment 2 (default):
 
 ## Runtime behavior
 
+> **Warning:** Strip or overwrite trusted headers (`X-Environment`, `X-Tenant-ID`, `X-Canary`) at your reverse proxy or API gateway. If Flagr is reachable directly, callers can send arbitrary header values.
+
 ```
 Client sends:   {"country": "US", "tier": "premium"}
                       ↓

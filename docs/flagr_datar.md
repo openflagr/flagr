@@ -117,6 +117,6 @@ Re-run the benchmark on your target hardware for capacity planning.
 ## Limitations
 
 - **Hard-crash data loss:** Counts stay in memory until flush. Graceful shutdown flushes remaining counts. Each flush retries up to 3 times. A hard crash can lose up to one flush interval.
-- **No retention policy:** Delete old rows externally (for example, via cron).
+- **No retention policy:** Delete old rows on a schedule (for example, `DELETE FROM datar_hourly_events WHERE bucket_hour < '2026-01-01 00:00:00'`).
 - **No unique entity counts:** Every evaluation increments the counter.
 - **Evaluations only:** Exposure rows are ignored.

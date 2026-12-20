@@ -39,8 +39,20 @@ Integration test: `TestIntegration_Exposures` ([`integration_tests/README.md`](h
 
 ## Response
 
-- HTTP `200`: returns `loggedCount`, `message`, and optional per-row `errors[]` (`index`, `message`).
+- HTTP `200`: returns `loggedCount`, `message`, and optional per-row `errors[]` (`index`, `message`). Valid rows in a batch still succeed when another row fails validation.
 - HTTP `400`: empty body or batch size over `FLAGR_EXPOSURE_BATCH_SIZE`.
+
+Example partial-success HTTP `200` response:
+
+```json
+{
+  "loggedCount": 1,
+  "message": "Exposures logged successfully",
+  "errors": [
+    { "index": 1, "message": "flag not found" }
+  ]
+}
+```
 
 When recording gates are off, valid rows return HTTP `200` with `loggedCount: 0`. `loggedCount` increments whenever `FLAGR_RECORDER_ENABLED=true` and `dataRecordsEnabled: true`, even if `FLAGR_RECORDER_TYPE` lists only `datar` (which drops exposure rows). See [Recording gates](flagr_behavioral_contracts.md#recording-gates).
 

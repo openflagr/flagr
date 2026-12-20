@@ -38,7 +38,8 @@ For database-free eval-only mode, set `FLAGR_DB_DBDRIVER` to `json_file` or `jso
 | `FLAGR_UI_ENABLED` | `true` | Set `false` for API-only mode. |
 | `FLAGR_SNAPSHOTS_DEFAULT_LIMIT` | `0` | Default `limit` for `GET /flags/{flagID}/snapshots` (`0` returns full history). An explicit `limit` query param overrides this value. |
 | `FLAGR_LOGRUS_LEVEL` / `FLAGR_LOGRUS_FORMAT` | `info` / `text` | Use `json` in production. |
-| `FLAGR_PPROF_ENABLED` | `true` | Enables Go pprof endpoints. |
+| `FLAGR_DB_DBCONNECTION_DEBUG` | `true` | Set `false` in production so failed DB connects do not log credentials to stdout. |
+| `FLAGR_PPROF_ENABLED` | `true` | Enables Go pprof endpoints. Set `false` if exposed on untrusted networks. |
 | `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_*` | enabled | Exclude hot paths with `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_EXCLUDE_URLS`. |
 | `FLAGR_MIDDLEWARE_GZIP_ENABLED` | `true` | Enables gzip compression. |
 

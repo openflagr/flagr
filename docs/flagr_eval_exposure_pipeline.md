@@ -2,6 +2,14 @@
 
 Flagr emits evaluation and exposure events in one JSON wire format to Kafka, Kinesis, Pub/Sub, or Datar. Your data pipeline consumes the events and runs statistical analysis.
 
+## Choosing an analytics option
+
+| Need | Best option | Infrastructure required |
+|------|-------------|-------------------------|
+| Quick eval counts and segment totals | [Datar](flagr_datar.md) (`FLAGR_RECORDER_TYPE=datar`) | Existing Flagr SQL DB only |
+| Assignment volume and debugging gaps | Streaming recorder (`recordSource: "evaluation"`) | Kafka, Kinesis, or Pub/Sub |
+| Accurate A/B conversion experiments | Streaming recorder + `POST /exposures` (`recordSource: "exposure"`) | Broker + data warehouse |
+
 | Topic | Document |
 |-------|----------|
 | Eval vs exposure rules | [Behavioral contracts](flagr_behavioral_contracts.md#eval-vs-exposure) |

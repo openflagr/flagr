@@ -2,6 +2,15 @@
 
 Run all test suites through `make` from the repo root (`make help`).
 
+| What you changed | Command | What it runs |
+|------------------|---------|--------------|
+| Go code (`pkg/`) | `make test` | `gofmt`, `golangci-lint`, `swagger validate`, `go test ./pkg/...` |
+| API or handler behavior | `make test-integration` | HTTP suite against local SQLite server |
+| Multi-DB / legacy compat | `make test-integration-compose` | Same HTTP suite across 6 Docker Compose DBs |
+| UI (`browser/flagr-ui/`) | `make flagr-ui-check` | ESLint, `vue-tsc`, Vitest (fast loop) |
+| Full UI + server | `make test-e2e` | `make build`, `flagr-ui-check`, Playwright |
+| Docs (`docs/`) | `make build-docs` | VitePress build + dead-link check |
+
 - CI gates: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)
 - PR process: [Contributing](CONTRIBUTING.md)
 
