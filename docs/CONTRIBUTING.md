@@ -1,34 +1,33 @@
 ---
 title: Contributing
-description: How to contribute to Flagr — issues, pull requests, and review.
+description: How to contribute to Flagr. Issues, pull requests, and review.
 ---
 
 # Contributing
 
-Thanks for helping improve Flagr. This page is the contributor process: issues, pull requests, and review.
+Follow this process to file issues and open pull requests.
 
-Local setup (including Windows): [Develop Flagr](index.md#develop-flagr). Build, test, and code layout: **[AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)** (`make help` from the repo root). Tests: [Testing](flagr_testing.md).
-
-Please follow the [Code of Conduct](https://github.com/openflagr/flagr/blob/main/CODE_OF_CONDUCT.md).
+- Local setup (including Windows): [Local development](flagr_development.md)
+- Build, test, and code layout: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md) (or run `make help`)
+- Test suite guide: [Testing](flagr_testing.md)
+- Community rules: [Code of Conduct](https://github.com/openflagr/flagr/blob/main/CODE_OF_CONDUCT.md)
 
 ## Ways to contribute
 
-- **Issues** — bug reports and feature ideas on [GitHub Issues](https://github.com/openflagr/flagr/issues). Search existing issues first; the [issue template](https://github.com/openflagr/flagr/blob/main/.github/ISSUE_TEMPLATE.md) asks for expected vs current behavior, repro steps, and your environment (`flagr version`).
-- **Documentation** — user-facing pages in `docs/` (this site).
-- **Code** — Go server (`pkg/`), Vue UI (`browser/flagr-ui/`), and tests.
+- **Issues:** File bugs and feature ideas in [GitHub Issues](https://github.com/openflagr/flagr/issues). Search existing issues first. Complete the [issue template](https://github.com/openflagr/flagr/blob/main/.github/ISSUE_TEMPLATE.md) with expected vs actual behavior, repro steps, and `flagr version`.
+- **Documentation:** Edit user-facing Markdown files in `docs/`.
+- **Code:** Edit the Go server (`pkg/`), Vue UI (`browser/flagr-ui/`), and tests.
 
-For a large change, open an issue first so the approach can be discussed.
+Open an issue first before starting a large change.
 
 ## Pull requests
 
-1. Fork the repo and branch off `main`.
-2. Keep the change focused: one problem per PR.
+1. Fork the repository and create a branch from `main`.
+2. Keep one problem per pull request.
 3. Fill in the [pull request template](https://github.com/openflagr/flagr/blob/main/.github/PULL_REQUEST_TEMPLATE.md).
-4. Run the checks that match what you changed (see **Before commit / push** in [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)).
-5. Open a PR against `main`.
-
-Maintainers review PRs. Questions and requested changes are part of that review.
+4. Run the checks listed under **Before commit / push** in [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md).
+5. Open the pull request against `main`.
 
 ## License
 
-Flagr is Apache 2.0. Contributions are licensed under the same terms.
+Flagr uses the Apache 2.0 license. Contributions use the same license.

@@ -4,39 +4,45 @@ title: Flagr overview
 
 # Flagr overview
 
-Every evaluation answers one question: **given this entity, which variant right now?**
+Flagr evaluates every request through one pipeline in memory. It never queries the database on the evaluation path.
 
-Segments, constraints, distribution, and rollout are the machinery behind that answer. Evaluation is sticky for a stable `entityID` and an unchanged flag, and it runs from an in-memory **EvalCache**, not a SQL query on every request.
+```text
+Request (flag + entity)
+  -> Flag exists and enabled? (if no, return blank)
+  -> Walk segments in rank order (lowest rank first)
+  -> First segment whose constraints all pass wins (stop here)
+  -> Hash (flagID + entityID) into bucket 0..999
+  -> Pick variant from distribution, then apply rollout percent
+```
 
-Field names and request shapes live in the [API reference](https://openflagr.github.io/flagr/api_docs). Handler layout and package map: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md) (Key Code). Integrator invariants (eval vs exposure, segment stop rules, blank vs stream, recording gates, cache lag): [Behavioral contracts](flagr_behavioral_contracts.md).
+- OpenAPI schemas: [API reference](https://openflagr.github.io/flagr/api_docs/)
+- Hard guarantees: [Behavioral contracts](flagr_behavioral_contracts.md)
+- Code layout: [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)
 
-## Concepts
+## Building blocks
 
-The smallest unit is a **flag**: a decision point in your app. Behind it sits the runtime question *who gets what?* One flag can be a kill switch, an experiment, or a config carrier. Same evaluation call either way.
+Flagr uses five objects to model any release, rollout, experiment, or runtime config:
 
-Flags have a unique `key`. Set `enabled: false` and evaluation returns blank before segments run, a global off switch for that flag. **Tags** (`frontend`, `experiment`, `ops`, …) are labels for lookup and batch filters. They do not change evaluation math.
+| Object | Role | Example |
+|--------|------|---------|
+| **Flag** | One decision point with a unique `key` and an `enabled` switch. | `checkout-flow` |
+| **Variant** | One possible outcome, with an optional JSON `Attachment`. | `control`, `treatment` (`{"color": "#42b983"}`) |
+| **Segment** | An audience slice ordered by `rank` (lowest first). | Rank 0: beta users. Rank 1: everyone else. |
+| **Constraint** | One condition on `entityContext`. Constraints in a segment combine with `AND`. | `state == "CA"` and `age >= 21` |
+| **Distribution & Rollout** | Splits matched users across variants and caps how many get an assignment. | 50% `control` / 50% `treatment` at 20% rollout |
 
-A flag returns a **variant**: one outcome (`control` / `treatment`, `on` / `off`, `green` / `blue`). Each variant can carry an **Attachment**, arbitrary JSON (`map[string]any`) for dynamic configuration. Clients branch on `variantKey` and read config from the attachment. In eval responses that field is `variantAttachment`.
+Key rules:
 
-> **Note:** "Variant Attachment" in these docs is the `Attachment` field on the `Variant` entity. There is no separate `VariantAttachment` type in the domain model.
+- Set `enabled: false` on a flag to return a blank result before segments run.
+- Attach **tags** (`frontend`, `ops`) to filter flags in batch requests or exports. Tags do not affect evaluation math.
+- In the domain model, `Attachment` is a JSON map (`map[string]any`) on `Variant`. Evaluation responses return it as `variantAttachment`.
+- Send a stable `entityID` (user, device, account) for sticky assignment. If omitted, Flagr generates a random ID per request (non-sticky).
+- Set `entityType` (`user`, `device`) to label logs and records. A flag-level `entityType` overrides the request value.
+- A segment with no constraints matches every entity. Put narrow segments at lower ranks and catch-all segments last.
 
-The **entity** is who (or what) you evaluate:
+Full stop and holdout rules: [Segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).
 
-| Field | Role |
-|-------|------|
-| `entityID` | Sticky identity. Same client-sent ID + same flag config → same bucket. |
-| `entityType` | Label for logs and records (`user`, `device`, …). |
-| `entityContext` | Free-form JSON. Constraints match against this map. |
-
-If the client omits `entityID`, the evaluator injects a random id **before** bucketing. That request is non-sticky. Send a stable id when stickiness matters. See [behavioral contracts: segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).
-
-A **segment** is an audience slice: constraints joined by logical **AND**, plus rollout and distribution. Segments run in **rank order**. **Match means all constraints pass** (or the segment has no constraints). The first matching segment runs distribution + rollout, then evaluation **stops** - later segments never run, even if rollout yields no variant. A segment with no constraints matches everyone (catch-all). Full rule: [behavioral contracts: segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).
-
-A **constraint** is one comparison on `entityContext`, e.g. `state == "CA"`, `age >= 21`, nested paths like `user.tier`. One miss and the segment does not match; the entity falls through to the next segment.
-
-**Distribution** splits a matched segment across variants (50/50 control/treatment, 100/0 for a pure rollout). **Rollout** is the percent of the hashed sub-range that receives the chosen variant. Low rollout on a matched segment can leave `variantKey` empty; that is intentional holdout, **not** a fallthrough to later segments.
-
-### Constraint property access
+### Constraint property access {#constraint-property-access}
 
 Constraint `Property` supports dotted and bracketed paths into `entityContext`:
 
@@ -46,61 +52,63 @@ Constraint `Property` supports dotted and bracketed paths into `entityContext`:
 | `user.name` | `entityContext["user"]["name"]` |
 | `users[0]` | `entityContext["users"][0]` |
 | `users[0].role` | `entityContext["users"][0]["role"]` |
+| `users[-1]` | Last element of `entityContext["users"]` |
 
-Missing keys, out-of-bounds indices, and type mismatches mean **no match** for that segment, not an HTTP error. Negative indices work (`users[-1]` is the last element).
+Missing keys, out-of-bounds indices, and type mismatches fail the constraint and move evaluation to the next segment. They do not return an HTTP error. Negative indices are supported by `github.com/zhouzhuojie/conditions@v0.2.6` (`parser.go`, `resolve.go`).
 
-Server-side keys such as `@ts` and `@http_*` can be merged into `entityContext` before constraints run when injection is enabled. See [Built-in context injection](flagr_injected_context.md).
+When enabled, server-injected keys (`@ts*`, `@http_*`) merge into `entityContext` before constraints run. See [Built-in context injection](flagr_injected_context.md).
 
 ## Running example
 
-The screenshots walk one flag from a simple rollout to geo-targeted segments and a full launch. Variants define outcomes, segments define *who*, constraints narrow the audience, distribution picks the variant, and rollout limits how much of a matched segment actually gets one.
+These screenshots follow one flag from a regional rollout to a full launch.
 
-**Setup** - three button-color variants (`green`, `blue`, `pink`):
+**Setup:** Three button-color variants (`green`, `blue`, `pink`).
 
 ![Flag variants for the running example](/images/flagr_running_example_1.png)
 ![Flag detail with segments and distributions](/images/flagr_running_example_4.png)
 
-**Step 1 - targeted rollout** - California only (`state == "CA"`), partial rollout:
+**Step 1:** Targeted rollout for California (`state == "CA"`).
 
 ![California segment with constraints](/images/flagr_running_example_2.png)
 
-**Step 2 - geo-specific rules** - more state segments; combine constraints (`state == "NY" AND age >= 21`):
+**Step 2:** State-specific segments with combined constraints (`state == "NY" AND age >= 21`).
 
 ![Multiple state-based segments](/images/flagr_running_example_3.png)
 ![Per-segment distribution and rollout](/images/flagr_running_example_5.png)
 
-**Step 3 - experiment, then launch** - A/B inside a segment, then raise rollout and pin a global winner:
+**Step 3:** Run an experiment inside a segment, then raise rollout to 100% for the winning variant.
 
 ![Raised rollout on a segment](/images/flagr_running_example_7.png)
 ![Full launch distribution](/images/flagr_running_example_6.png)
 
-## Rollout and deterministic bucketing
+## Rollout and deterministic bucketing {#rollout-and-deterministic-bucketing}
 
-Stickiness does not require a per-user table. Flagr derives the bucket from the entity and a salt, then maps that bucket onto distribution ranges.
+Sticky assignment needs no per-user database table. Flagr hashes the flag ID and `entityID` into 1,000 buckets (`TotalBucketNum = 1000` in `pkg/entity/distribution.go`).
 
-Source of truth: `pkg/entity/distribution.go` (`crc32Num`, `TotalBucketNum = 1000`). Salt is the flag's ID string (`SegmentEvaluation.FlagIDStr`), passed into `DistributionArray.Rollout` from `pkg/handler/eval.go`.
+After a segment's constraints match:
 
-Given a **client-stable** `entityID` and a segment whose constraints already matched:
+1. **Hash:** `crc32.ChecksumIEEE(flagIDStr)` → `crc32.Update(..., entityID)` → `sum % 1000`. Result is in `0..999`.
+2. **Distribution:** Variants occupy contiguous ranges (`percent * 10` buckets each).
+3. **Rollout:** Flagr checks `100 * (bucketNum - min) <= (max - min - 1) * rolloutPercent` inside the chosen variant's range.
 
-1. **Hash** - IEEE CRC32 of the salt, then updated with the entity ID bytes:  
-   `crc32.ChecksumIEEE(salt)` → `crc32.Update(…, entityID)` → `sum % 1000`.  
-   That yields a bucket in `[0, 999]`.
-2. **Distribution** - variants occupy contiguous ranges in those 1000 buckets (from each variant's percent × 10). A 50/50 split is roughly buckets `0-499` vs `500-999`, depending on order and exact percents.
-3. **Rollout** - applied **inside** the variant range the entity hashed into. At 100% rollout the variant always wins that range. Below 100%, some buckets in the range get **no assignment**. Evaluation does **not** continue to later segments; the request ends with an empty `variantKey`.
+**Worked example:** A segment has 50% `control` (buckets `0..499`), 50% `treatment` (buckets `500..999`), and `20%` rollout.
 
-> **Note:** A low rollout on a matched segment can still produce an empty `variantKey`. That is intentional: rollout is not "percent of users who match constraints," it is "percent of the hashed sub-range that receives the chosen variant." Segment stop rules: [behavioral contracts](flagr_behavioral_contracts.md#segment-evaluation).
+- An entity hashing to bucket `540` lands in `treatment` (`min = 500`, `max = 1000`). Its offset is `40`, which falls inside the first 20% of `500..999`, so it gets `treatment`.
+- An entity hashing to bucket `750` also lands in `treatment`, but fails the 20% rollout check. Flagr returns an empty `variantKey` and **stops** (later segments do not run).
 
-## Architecture
+Raising rollout from `20%` to `50%` keeps already-assigned users in the same variant because their bucket number does not change. Changing distribution percentages or variant order shifts bucket boundaries and can reassign users.
 
-Three concerns, three latency budgets:
+## Architecture {#architecture}
 
-| Concern | Path | Consistency | Latency goal |
-|---------|------|-------------|--------------|
-| **Read** (evaluation) | `POST` / `GET /evaluation` | Stale-tolerant (cache refresh) | Sub-ms hot path |
-| **Write** (configuration) | CRUD APIs + UI | Strong (database) | Rare; off the eval path |
-| **Record** (analytics) | `AsyncRecord` fan-out | Best-effort async | Must not block eval |
+Flagr separates reads, writes, and analytics so slow databases or message brokers never slow down flag evaluation.
 
-When a diagram and the code disagree, **code wins**. Shared behavioral rules: [behavioral contracts](flagr_behavioral_contracts.md).
+| Path | Endpoints | Consistency | Why it is separated |
+|------|-----------|-------------|---------------------|
+| Read (evaluation) | `POST` or `GET /evaluation` (and `/batch`) | Eventual (EvalCache poll, default `3s`) | Sub-ms latency and tolerance to brief DB outages |
+| Write (config) | CRUD APIs and UI | Strong (database transaction) | Infrequent writes stay off the hot path |
+| Record (analytics) | `AsyncRecord` fan-out | Best-effort async | Broker slowness never blocks responses |
+
+If a diagram disagrees with the code, follow the code.
 
 ```mermaid
 flowchart TB
@@ -154,36 +162,19 @@ flowchart TB
   JH -. every poll .-> EC
 ```
 
-### How to read the diagram
-
-- **Clients** call `POST` or `GET /evaluation` for assignment, and optionally `POST /exposures` for impressions ([Exposure logging](flagr_exposure.md), [behavioral contracts](flagr_behavioral_contracts.md#eval-vs-exposure)).
-- **Evaluator** reads **EvalCache** only on the hot path. No per-request SQL.
-- **Manager** owns CRUD and `flag_snapshot` rows; webhooks fire after commit.
-- **Metrics** fan out async records to stream sinks or Datar. Slow sinks never block eval.
-
 ### Request flows
 
-**Evaluation** - `POST` or `GET /api/v1/evaluation` ([GET evaluation](flagr_use_cases.md#get-evaluation-browser-friendly)) walks segments in rank order per [segment evaluation](flagr_behavioral_contracts.md#segment-evaluation), optionally emits `AsyncRecord` with `recordSource: evaluation`. Whether a blank result enqueues a stream row depends on the outcome: [blank vs stream](flagr_behavioral_contracts.md#blank-vs-stream).
+- **Evaluation (`pkg/handler/eval.go`, `eval_cache.go`):** Reads EvalCache only. Emits `AsyncRecord` (`recordSource: "evaluation"`) when recording gates pass. See [Blank assignment vs stream rows](flagr_behavioral_contracts.md#blank-vs-stream).
+- **Configuration (`pkg/handler/crud.go`):** Writes changes and a `flag_snapshot` row in one transaction. Sends webhooks after commit. EvalCache polls `MAX(flag_snapshot.id)` and reloads only when it advances.
+- **Exposure (`pkg/handler/exposure.go`):** Validates against EvalCache without running constraints. Emits `AsyncRecord` (`recordSource: "exposure"`) when recording gates pass.
+- **Eval-only (`json_file`, `json_http`):** Registers health, evaluation, and eval-cache export only. The UI runs read-only from the export endpoint. Writes under `/api/v1/flags` return HTTP `403`. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
-**Configuration** - CRUD writes the DB and a snapshot. EvalCache reloads when `MAX(flag_snapshot.id)` advances, or on the poll interval (`FLAGR_EVALCACHE_REFRESHINTERVAL`, default **3s**).
+## Related docs
 
-**Exposure** - `POST /api/v1/exposures` validates against the cache (no constraint re-run) and records `recordSource: exposure`.
-
-**Eval-only** - `json_file` / `json_http` drivers force eval-only mode: health, evaluation, and eval-cache export only. The UI works as a read-only browser fed by the export endpoint; writes under `/api/v1/flags` return 403. Details: [behavioral contracts: eval-only](flagr_behavioral_contracts.md#eval-only).
-
-### Components
-
-**Evaluator** - single eval, batch, tag-filtered batch; cache reload interval; snapshot max-id short-circuit in DB mode (`GET /api/v1/flags/snapshots/max_id` for external pollers). Code: `pkg/handler/eval.go`, `eval_cache.go`.
-
-**Manager** - CRUD, **`POST /flags/{flagID}/duplicate`**, transactional mutations with snapshots. UI: **Duplicate Flag**, **Delete Flag**. Code: `pkg/handler/crud.go`.
-
-**Metrics** - gated by [recording rules](flagr_behavioral_contracts.md#recording-gates). Wire format and A/B SQL: [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md).
-
-## Related documentation
-
+- [Use cases](flagr_use_cases.md)
+- [Integration guide](integration.md)
 - [Behavioral contracts](flagr_behavioral_contracts.md)
-- [Use cases](flagr_use_cases.md) - flags, experiments, dynamic config, GET eval
-- [Integration guide](integration.md) - HTTP examples
-- [Exposure logging](flagr_exposure.md) and [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md)
+- [Exposure logging](flagr_exposure.md)
+- [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md)
 - [Datar analytics](flagr_datar.md)
-- [Environment variables](flagr_env.md) - source of truth: `pkg/config/env.go`
+- [Environment variables](flagr_env.md)

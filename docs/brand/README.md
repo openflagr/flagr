@@ -1,7 +1,7 @@
 # Flagr brand assets (option D)
 
-Single approved identity: geometric **F monogram** + **FLAGR** wordmark.  
-**PNG only** (no SVG). Light assets use **solid white** backgrounds; dark mark uses **solid black**.
+Brand identity: geometric **F monogram** + **FLAGR** wordmark.
+Format: PNG only (no SVG). Light assets use a solid white background. Dark mark uses a solid black background.
 
 ## Source files
 
@@ -15,17 +15,17 @@ Single approved identity: geometric **F monogram** + **FLAGR** wordmark.
 
 ## Installed copies
 
-**Docs**
+Docs:
 
-- `docs/public/images/logo.png` ← lockup
-- `docs/public/images/logo-mark.png` ← `flagr-mark.png` (black on white)
+- `docs/public/images/logo.png` ← `flagr-logo.png`
+- `docs/public/images/logo-mark.png` ← `flagr-mark.png`
 - `docs/public/favicon.png` ← `favicon.png`
 - `docs/public/images/favicon.png` ← `favicon.png`
 - `docs/public/apple-touch-icon.png` ← `apple-touch-icon.png`
 
-**UI**
+UI:
 
-- `browser/flagr-ui/public/logo-mark.png` ← `flagr-mark-on-dark.png` (white on black)
-- `browser/flagr-ui/public/favicon.png` ← `favicon.png` (black on white)
+- `browser/flagr-ui/public/logo-mark.png` ← `flagr-mark-on-dark.png`
+- `browser/flagr-ui/public/favicon.png` ← `favicon.png`
 
-Update files here first, then copy into the paths above.
+Update the source files in this folder first. Then copy them to the paths above.

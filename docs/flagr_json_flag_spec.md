@@ -1,16 +1,22 @@
 # JSON flag source
 
-Flagr can serve flags from a **JSON file or URL** instead of a database. The evaluation engine is identical; what changes is the authoring workflow. Flags live in a file you control, edits happen through pull requests, and a running Flagr instance becomes a read-only consumer that polls for updates. Because `json_file` and `json_http` both put the server into eval-only mode, the exposure endpoint and database are gone. The UI stays available as a **read-only browser**: it discovers eval-only via `GET /health` (`evalOnlyMode`), shows the current flag state from the export dump, and keeps the Debug Console for live evaluation. Write APIs under `/api/v1/flags` return 403 — the JSON source is the only write path. The behavioral rules for that mode are on [Behavioral contracts](flagr_behavioral_contracts.md#eval-only).
+Serve flags from a JSON file or HTTP URL instead of a database. Drivers `json_file` and `json_http` automatically enable [eval-only mode](flagr_behavioral_contracts.md#eval-only).
+
+In eval-only mode:
+
+- **Benefits:** PR review for flag changes, instant rollback via `git revert`, zero database infrastructure.
+- **Trade-offs:** No UI writes (writes under `/api/v1/flags` return HTTP `403`), no `POST /exposures`, no Datar APIs, and full JSON refetch every poll interval. Do not set `FLAGR_RECORDER_TYPE=datar`. Use `kafka`, `kinesis`, or `pubsub` if you record evaluations.
+- **Read-only UI:** The UI stays active using `GET /api/v1/export/eval_cache/json` with the Debug Console enabled.
 
 ## Quick start
 
-The smallest valid file is an empty flags array:
+Minimal valid file:
 
 ```json
 { "Flags": [] }
 ```
 
-Point Flagr at it with two environment variables - the database driver and the connection string - and start the server:
+Start Flagr with a local JSON file:
 
 ```sh
 export FLAGR_DB_DBDRIVER=json_file
@@ -18,7 +24,7 @@ export FLAGR_DB_DBCONNECTIONSTR=/path/to/flags.json
 ./flagr
 ```
 
-If you already have a Flagr instance backed by a database, you do not need to hand-write your first file. The export endpoint returns the same JSON shape this driver reads, so you can capture your current flags and commit them to Git in one step:
+To migrate from an existing DB-backed instance, export the current cache:
 
 ```sh
 curl http://localhost:18000/api/v1/export/eval_cache/json -o flags.json
@@ -27,50 +33,62 @@ export FLAGR_DB_DBDRIVER=json_file   # or json_http
 export FLAGR_DB_DBCONNECTIONSTR=/path/to/flags.json
 ```
 
-From there on, the file is the source of truth. Flagr re-fetches it on its EvalCache refresh interval, so a committed change reaches the server within that window - no restart, no deploy. The exact freshness contract and the `FLAGR_EVALCACHE_REFRESHINTERVAL` knob are on [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
+EvalCache re-fetches the JSON source every `FLAGR_EVALCACHE_REFRESHINTERVAL` (default `3s`). No restart is needed. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
 
-## Validation
+## Validation (`flagr-validate`)
 
-A hand-edited file can have typos, a missing key, or a distribution that sums to 99 instead of 100. The server catches these at reload time - validation errors block the load, warnings log only - but you want to catch them earlier, in CI, before a bad commit reaches production. The `flagr-validate` binary runs the exact same `ValidateFlags()` the server uses, so what passes CI is what the server will accept:
+Validation errors block reload. Warnings log and still load. Run `flagr-validate` in CI to check files before merge:
 
 ```sh
 go build -o flagr-validate ./cmd/flagr-validate/
 ./flagr-validate flags.json
 ```
 
-It checks the JSON shape, required fields, key uniqueness, distribution sums (**100** when one or more distributions are present), variant references, constraint operator validity, and percent ranges. The exit code is `0` when the file is valid (warnings allowed), `1` on errors, and `2` on usage mistakes. One subtlety: `Tag.Value` is declared required by the schema but is not enforced by `ValidateFlags`, so an empty tag value will load without complaint. For programmatic use, `ValidateFlags()` is exported from the handler package.
+`ValidateFlags()` checks:
+
+- JSON syntax and required fields
+- Duplicate flag keys and variant keys
+- Valid attachment JSON
+- Distribution sums (must equal `100` when a segment has at least one distribution)
+- Distribution variant references
+- Constraint operators and expressions
+- Percent ranges (`0-100`)
+
+Exit codes: `0` valid (warnings allowed), `1` errors found, `2` usage error.
+
+Example GitHub Actions step:
+
+```yaml
+- name: Validate flags.json
+  run: |
+    go run ./cmd/flagr-validate flags.json
+```
+
+> **Note:** `ValidateFlags` does not enforce non-empty `Tag.Value` or uniqueness of explicit numeric IDs.
 
 ## GitOps with GitHub
 
-The full GitOps loop is: **author** flags in a Git repository → **review** every change in a pull request → **validate** in CI with `flagr-validate` → **serve** via `json_http` pointed at the raw file URL. Flagr polls that URL on its refresh interval, so a merged PR reaches the server without a deploy. If a change is wrong, rollback is a `git revert` - the same one-command undo you already trust for code.
+Workflow: edit JSON in Git, review in a PR, validate in CI with `flagr-validate`, and serve via `json_http`. Roll back with `git revert`.
 
-### Setup
+1. Create a fine-grained GitHub PAT with **Contents: read** permission on the config repo.
+2. Point Flagr at the raw file URL (PAT as HTTP Basic username, empty password):
 
-You need a fine-grained personal access token with **Contents: read** scope on the config repository, and a Flagr instance pointed at the raw content URL:
+```sh
+export FLAGR_DB_DBDRIVER=json_http
+export FLAGR_DB_DBCONNECTIONSTR="https://<PAT>@raw.githubusercontent.com/<owner>/<repo>/<ref>/flags.json"
+```
 
-1. Create a fine-grained PAT with repo Contents read permission.
-2. Point Flagr at the raw file:
+Example:
 
-   ```sh
-   export FLAGR_DB_DBDRIVER=json_http
-   export FLAGR_DB_DBCONNECTIONSTR="https://<PAT>@raw.githubusercontent.com/<owner>/<repo>/<ref>/flags.json"
-   ```
+```sh
+export FLAGR_DB_DBCONNECTIONSTR="https://github_pat_xxxx@raw.githubusercontent.com/myorg/flagr-config/main/flags.json"
+```
 
-   The PAT travels as the HTTP Basic username with an empty password. For a private repo on `main`, the connection string looks like:
-
-   ```sh
-   export FLAGR_DB_DBCONNECTIONSTR="https://github_pat_xxxx@raw.githubusercontent.com/myorg/flagr-config/main/flags.json"
-   ```
-
-### Security
-
-Treat the token like any other secret: grant the narrowest scope that still reads the config repo, `chmod 600` any env file on shared hosts, and rotate tokens on a schedule. Because the server only needs read access, a leaked token cannot mutate your flags - it can only expose them, and rotation is a single environment variable change.
+Store tokens with narrow read-only scope. Set `chmod 600` on shared env files and rotate tokens regularly.
 
 ## JSON format
 
-The file mirrors Flagr's entity model directly: a single `Flags` array at the root, each flag carrying its own segments, variants, constraints, distributions, and tags as nested objects. This is a hand-edited (or machine-generated) artifact, not a database dump you have to round-trip through an API. IDs are optional - the server assigns them on load - and distributions can reference variants by their string key instead of a numeric ID, so the file stays readable and diff-friendly even when you reorder or rename things.
-
-The root object contains a single `Flags` array:
+Root object:
 
 ```json
 {
@@ -78,19 +96,15 @@ The root object contains a single `Flags` array:
 }
 ```
 
-### IDs are optional
+### Optional IDs and `VariantKey`
 
-Every entity ID - flag, variant, segment, constraint, distribution, tag - is **auto-assigned** if you leave it at zero. Hand-edited files can omit IDs entirely and let the server fill them in. If you do supply IDs, they must be globally unique within their entity type, because the server uses one global counter per type to match the auto-increment behavior of a real database. That counter also means IDs stay stable if you ever migrate the file back to a SQL backend.
+Leave entity IDs (`flag`, `variant`, `segment`, `constraint`, `distribution`, `tag`) omitted or `0`. Flagr assigns unique sequential IDs on load using global counters per type.
 
-Distributions can name their target variant by `VariantKey` instead of `VariantID`. The loader resolves the key to the variant's assigned ID on read, so you never have to manage numeric cross-references by hand.
+Distributions can reference variants with `VariantKey` instead of `VariantID`. The loader resolves `VariantKey` to the assigned `VariantID`.
 
-> **Note:** `SegmentDefaultRank` (`999`) is applied by the **CRUD API** when
-> creating segments, **not** by the JSON loader. If you omit `Rank` in a JSON
-> flag, it stays `0` - set it explicitly when segment order matters.
+> **Note:** The CRUD API sets `SegmentDefaultRank` (`999`) for new segments. The JSON loader does not. Omitted `Rank` stays `0` in JSON.
 
 ### Flag
-
-A flag is the top-level unit. It carries a unique key for evaluation requests, a human description, an enabled toggle, and the nested arrays that define its audience and outcomes. Notes are freeform markdown (the UI renders KaTeX). `DataRecordsEnabled` and `EntityType` control whether and how evaluation results are logged to the metrics pipeline.
 
 ```json
 {
@@ -108,19 +122,17 @@ A flag is the top-level unit. It carries a unique key for evaluation requests, a
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Key` | string | yes | Unique key for evaluation requests |
-| `Description` | string | no | Human-readable description |
-| `Enabled` | bool | no | Whether the flag is active |
+| `Key` | string | yes | Unique flag key |
+| `Description` | string | no | Flag description |
+| `Enabled` | bool | no | Active flag switch |
 | `Segments` | array | no | Audience segments |
-| `Variants` | array | no | Possible evaluation outcomes |
-| `Tags` | array | no | Searchable tags |
-| `Notes` | string | no | Markdown notes (supports KaTeX in the UI) |
-| `DataRecordsEnabled` | bool | no | Log evaluation data to the metrics pipeline |
-| `EntityType` | string | no | Override entity type in evaluation logs |
+| `Variants` | array | no | Possible outcomes |
+| `Tags` | array | no | Labels for filtering |
+| `Notes` | string | no | Markdown notes (UI renders KaTeX) |
+| `DataRecordsEnabled` | bool | no | Emit evaluations to streaming recorders when `FLAGR_RECORDER_ENABLED=true` |
+| `EntityType` | string | no | Overrides `entityType` in evaluation responses and logs |
 
 ### Variant
-
-Variants are the possible outcomes of an evaluation. Each has a unique key within the flag and an optional attachment - arbitrary JSON the client receives alongside the variant key, useful for feature configuration like colors, layouts, or feature flags passed downstream.
 
 ```json
 {
@@ -131,12 +143,12 @@ Variants are the possible outcomes of an evaluation. Each has a unique key withi
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Key` | string | yes | Unique key within the flag |
-| `Attachment` | object | no | Arbitrary JSON configuration for this variant |
+| `Key` | string | yes | Unique variant key within the flag |
+| `Attachment` | object | no | Arbitrary JSON config returned as `variantAttachment` |
 
 ### Segment
 
-Segments divide a flag's audience into ranked groups. `Rank` sets evaluation priority - lower ranks evaluate first, so the first segment whose **constraints match** wins and evaluation stops (rollout miss does not fall through). `RolloutPercent` gates what fraction of that matched segment's hashed range gets a variant. Details: [behavioral contracts: segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).
+Lower `Rank` evaluates first. Evaluation stops at the first matching segment even if rollout returns blank. See [Segment evaluation](flagr_behavioral_contracts.md#segment-evaluation).
 
 ```json
 {
@@ -150,15 +162,15 @@ Segments divide a flag's audience into ranked groups. `Rank` sets evaluation pri
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Description` | string | no | Human-readable description |
-| `Rank` | uint | no | Evaluation priority (lower = higher priority). **Defaults to `0` in JSON** (the `999` default only applies to the CRUD API) |
-| `RolloutPercent` | uint | no | Percentage of users matching this segment (`0-100`) |
-| `Constraints` | array | no | Conditions that must match |
-| `Distributions` | array | no | How to route matched users across variants |
+| `Description` | string | no | Segment description |
+| `Rank` | uint | no | Evaluation priority (lower runs first). Defaults to `0` in JSON. |
+| `RolloutPercent` | uint | no | Rollout percent (`0-100`) |
+| `Constraints` | array | no | Conditions joined by `AND` |
+| `Distributions` | array | no | Variant split |
 
 ### Constraint
 
-A constraint is a single condition on one entity property. `Value` is a JSON-encoded string - note the nested quotes for string literals - so the same field can carry a number, a string, or a list without a schema change.
+`Value` is a JSON-encoded string. Escape quotes around string literals.
 
 ```json
 {
@@ -170,14 +182,14 @@ A constraint is a single condition on one entity property. `Value` is a JSON-enc
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Property` | string | yes | Entity property to evaluate (e.g. `"country"`, `"age"`) |
-| `Operator` | string | yes | Comparison operator (see below) |
-| `Value` | string | yes | Value to compare against (JSON-encoded) |
+| `Property` | string | yes | Context property path (for example, `"country"`, `"user.age"`) |
+| `Operator` | string | yes | One of the 12 operators below |
+| `Value` | string | yes | JSON-encoded value |
 
-**Operators** (12 supported):
+Supported operators:
 
-| Operator | Description | Example Value |
-|----------|-------------|---------------|
+| Operator | Meaning | Example `Value` |
+|----------|---------|-----------------|
 | `EQ` | Equal | `"\"US\""` |
 | `NEQ` | Not equal | `"\"US\""` |
 | `LT` | Less than | `"25"` |
@@ -185,15 +197,15 @@ A constraint is a single condition on one entity property. `Value` is a JSON-enc
 | `GT` | Greater than | `"18"` |
 | `GTE` | Greater than or equal | `"18"` |
 | `EREG` | Regex match | `"\"^US.*\""` |
-| `NEREG` | Regex not match | `"\"^US.*\""` |
-| `IN` | Value in list | `"[\"US\", \"CA\", \"UK\"]"` |
-| `NOTIN` | Value not in list | `"[\"US\", \"CA\", \"UK\"]"` |
-| `CONTAINS` | String contains | `"\"california\""` |
-| `NOTCONTAINS` | String not contains | `"\"california\""` |
+| `NEREG` | Regex does not match | `"\"^US.*\""` |
+| `IN` | In list | `"[\"US\", \"CA\", \"UK\"]"` |
+| `NOTIN` | Not in list | `"[\"US\", \"CA\", \"UK\"]"` |
+| `CONTAINS` | Contains | `"\"california\""` |
+| `NOTCONTAINS` | Does not contain | `"\"california\""` |
 
 ### Distribution
 
-A distribution routes a share of a segment's traffic to one variant. Use `VariantKey` to name the target by its string key, or `VariantID` if you prefer the numeric form - exactly one is required. The `Percent` values across all distributions in a segment must sum to **100** when at least one distribution exists; a segment with zero distributions yields a warning instead.
+Set either `VariantKey` or `VariantID` (not neither). `Percent` values in a segment must sum to `100` when at least one distribution exists. Zero distributions emits a warning.
 
 ```json
 {
@@ -205,14 +217,12 @@ A distribution routes a share of a segment's traffic to one variant. Use `Varian
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `VariantKey` | string | yes* | Target variant key |
-| `VariantID` | uint | yes* | Target variant ID (alternative to `VariantKey`) |
-| `Percent` | uint | yes | Percentage of segment traffic (`0-100`). **Must sum to 100 across all distributions in a segment** (enforced when ≥1 distribution exists; zero distributions yields a warning) |
+| `VariantID` | uint | yes* | Target variant ID |
+| `Percent` | uint | yes | Traffic share (`0-100`). Must sum to `100` per segment. |
 
-*Either `VariantKey` or `VariantID` is required.
+\* Provide either `VariantKey` or `VariantID`.
 
 ### Tag
-
-Tags are freeform labels for grouping and searching flags. A flag can carry any number of them, and the evaluation API can filter by tag.
 
 ```json
 {
@@ -222,14 +232,11 @@ Tags are freeform labels for grouping and searching flags. A flag can carry any 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `Value` | string | yes¹ | Tag value |
+| `Value` | string | yes* | Tag value |
 
-¹ `Value` is required by the schema, but `ValidateFlags` does not enforce it - 
-an empty value loads without error.
+\* Declared required by the schema, but `ValidateFlags` allows an empty value.
 
 ## Complete example
-
-Two flags in one file, no explicit IDs anywhere - the server assigns them on load. The first rolls a new dashboard out to 50% of users via a single segment with an even 50/50 split. The second gates maintenance mode, sending beta users to the `on` variant first and everyone else to `off`.
 
 ```json
 {

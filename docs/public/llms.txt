@@ -1,46 +1,47 @@
 # Flagr
 
-> Open-source Go service for feature flags, A/B testing, and dynamic configuration.
-> One evaluation API (`POST` / `GET /api/v1/evaluation`) returns a sticky variant
-> and optional JSON attachment for any entity + context.
+> Open-source Go service for feature flags, A/B tests, and dynamic configuration.
+> `POST` or `GET /api/v1/evaluation` returns a sticky variant and optional JSON attachment for an entity and context.
 
-Flagr is best for platform and backend teams that want a self-hosted, vendor-neutral
-control plane rather than a managed experimentation SaaS. One flag primitive covers
-kill switches, progressive rollouts, A/B tests, and runtime config.
+Use Flagr when you want a self-hosted control plane instead of a managed SaaS. One flag supports kill switches, progressive rollouts, A/B tests, and runtime config.
 
 ## Try it
 
-- Docker: `docker run -it -p 18000:18000 ghcr.io/openflagr/flagr`
-- Hosted demo (cold start possible): https://try-flagr.onrender.com
+- Docker: `docker run --rm -p 18000:18000 ghcr.io/openflagr/flagr`
+- Hosted demo (may cold-start): https://try-flagr.onrender.com
 - Source: https://github.com/openflagr/flagr
-- License: Apache-2.0 (free to self-host; infra cost is yours)
+- License: Apache-2.0
 
 ## Docs
 
-- Home: https://openflagr.github.io/flagr/
-- Integration guide: https://openflagr.github.io/flagr/integration
-- Behavioral contracts: https://openflagr.github.io/flagr/flagr_behavioral_contracts
+- Get started: https://openflagr.github.io/flagr/
 - Overview: https://openflagr.github.io/flagr/flagr_overview
 - Use cases: https://openflagr.github.io/flagr/flagr_use_cases
-- Built-in context injection: https://openflagr.github.io/flagr/flagr_injected_context
+- Integration guide: https://openflagr.github.io/flagr/integration
+- Behavioral contracts: https://openflagr.github.io/flagr/flagr_behavioral_contracts
+- Debug console: https://openflagr.github.io/flagr/flagr_debugging
+- API reference (OpenAPI / ReDoc): https://openflagr.github.io/flagr/api_docs/
 - Self-hosting: https://openflagr.github.io/flagr/flagr_self_host
 - Environment variables: https://openflagr.github.io/flagr/flagr_env
 - JSON flag source (GitOps): https://openflagr.github.io/flagr/flagr_json_flag_spec
+- Built-in context injection: https://openflagr.github.io/flagr/flagr_injected_context
+- Notifications: https://openflagr.github.io/flagr/flagr_notifications
+- Data recorders & A/B analysis: https://openflagr.github.io/flagr/flagr_eval_exposure_pipeline
 - Exposure logging: https://openflagr.github.io/flagr/flagr_exposure
-- Data recorders: https://openflagr.github.io/flagr/flagr_eval_exposure_pipeline
 - Datar analytics: https://openflagr.github.io/flagr/flagr_datar
-- API reference (OpenAPI / ReDoc): https://openflagr.github.io/flagr/api_docs/
+- Local development: https://openflagr.github.io/flagr/flagr_development
+- Testing: https://openflagr.github.io/flagr/flagr_testing
 - Contributing: https://openflagr.github.io/flagr/CONTRIBUTING
 
-## Key concepts
+## Key facts
 
-- Evaluation assigns a variant; exposure records that the experience was actually shown.
-- Sticky assignment uses entityID + flag configuration (no per-user state store required).
-- Optional variantAttachment JSON enables dynamic configuration on the same eval call.
-- Eval-only / GitOps mode can load flags from JSON (file or HTTP) with a read-only UI and CI validation via flagr-validate.
-- Built-in context keys (`@ts*`, `@http_*`) inject time and HTTP-derived attributes server-side.
+- Evaluation assigns a variant. Exposure records that the user saw it.
+- Sticky assignment uses `entityID` and flag config. No per-user state store is required.
+- Optional `variantAttachment` JSON provides dynamic configuration in the evaluation response.
+- Eval-only / GitOps mode loads flags from a JSON file or URL with a read-only UI. Validate JSON files in CI with `flagr-validate`.
+- Built-in context injection adds `@ts*` time keys and configured `@http_*` headers on the server. (`GET /evaluation/batch` adds `@ts*` keys only.)
 
 ## Optional
 
-- Full repository: https://github.com/openflagr/flagr
+- Repository: https://github.com/openflagr/flagr
 - DeepWiki: https://deepwiki.com/openflagr/flagr
