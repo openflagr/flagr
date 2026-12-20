@@ -2,10 +2,12 @@ package config
 
 import (
 	"crypto/subtle"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/DataDog/datadog-go/statsd"
@@ -88,11 +90,19 @@ func SetupGlobalMiddleware(handler http.Handler) http.Handler {
 	n.Use(negroni.HandlerFunc(rejectDotDotPath))
 
 	if Config.JWTAuthEnabled {
-		n.Use(setupJWTAuthMiddleware())
+		jwtMW, err := setupJWTAuthMiddleware()
+		if err != nil {
+			logrus.Fatalf("refusing to start with invalid JWT auth config: %v", err)
+		}
+		n.Use(jwtMW)
 	}
 
 	if Config.BasicAuthEnabled {
-		n.Use(setupBasicAuthMiddleware())
+		basicMW, err := setupBasicAuthMiddleware()
+		if err != nil {
+			logrus.Fatalf("refusing to start with invalid basic auth config: %v", err)
+		}
+		n.Use(basicMW)
 	}
 
 	if Config.UIEnabled {
@@ -139,27 +149,30 @@ func setupRecoveryMiddleware() *negroni.Recovery {
 	return r
 }
 
-/*
-setupJWTAuthMiddleware setup an JWTMiddleware from the ENV config
-*/
-func setupJWTAuthMiddleware() *jwtAuth {
+// setupJWTAuthMiddleware builds the JWT middleware from the env config.
+// It fails closed: a config that would leave a forgeable validation key
+// (blank HMAC secret, bad RS256 key, unknown signing method) is an error.
+func setupJWTAuthMiddleware() (*jwtAuth, error) {
 	var signingMethod jwt.SigningMethod
 	var validationKey any
-	var errParsingKey error
 
 	switch Config.JWTAuthSigningMethod {
-	case "HS256":
-		signingMethod = jwt.SigningMethodHS256
-		validationKey = []byte(Config.JWTAuthSecret)
-	case "HS512":
-		signingMethod = jwt.SigningMethodHS512
+	case "HS256", "HS512":
+		if strings.TrimSpace(Config.JWTAuthSecret) == "" {
+			return nil, errors.New("FLAGR_JWT_AUTH_SECRET must not be blank for HS256/HS512")
+		}
+		signingMethod = jwt.GetSigningMethod(Config.JWTAuthSigningMethod)
 		validationKey = []byte(Config.JWTAuthSecret)
 	case "RS256":
+		key, err := jwt.ParseRSAPublicKeyFromPEM([]byte(Config.JWTAuthSecret))
+		if err != nil {
+			return nil, fmt.Errorf("FLAGR_JWT_AUTH_SECRET is not a valid RSA public key PEM: %w", err)
+		}
 		signingMethod = jwt.SigningMethodRS256
-		validationKey, errParsingKey = jwt.ParseRSAPublicKeyFromPEM([]byte(Config.JWTAuthSecret))
+		validationKey = key
 	default:
-		signingMethod = jwt.SigningMethodHS256
-		validationKey = []byte("")
+		return nil, fmt.Errorf("FLAGR_JWT_AUTH_SIGNING_METHOD %q is not supported (use HS256, HS512 or RS256)",
+			Config.JWTAuthSigningMethod)
 	}
 
 	return &jwtAuth{
@@ -167,7 +180,7 @@ func setupJWTAuthMiddleware() *jwtAuth {
 		ExactWhitelistPaths:  Config.JWTAuthExactWhitelistPaths,
 		JWTMiddleware: jwtmiddleware.New(jwtmiddleware.Options{
 			ValidationKeyGetter: func(token *jwt.Token) (any, error) {
-				return validationKey, errParsingKey
+				return validationKey, nil
 			},
 			SigningMethod: signingMethod,
 			Extractor: jwtmiddleware.FromFirst(
@@ -184,7 +197,7 @@ func setupJWTAuthMiddleware() *jwtAuth {
 			Debug:        Config.JWTAuthDebug,
 			ErrorHandler: jwtErrorHandler,
 		}),
-	}
+	}, nil
 }
 
 func jwtErrorHandler(w http.ResponseWriter, r *http.Request, err string) {
@@ -231,16 +244,20 @@ func (a *jwtAuth) ServeHTTP(w http.ResponseWriter, req *http.Request, next http.
 	a.JWTMiddleware.HandlerWithNext(w, req, next)
 }
 
-/*
-setupBasicAuthMiddleware setup an BasicMiddleware from the ENV config
-*/
-func setupBasicAuthMiddleware() *basicAuth {
+// setupBasicAuthMiddleware builds the basic auth middleware from the env
+// config. It fails closed: empty credentials would let a request sending
+// ":" through, so they are an error.
+func setupBasicAuthMiddleware() (*basicAuth, error) {
+	if Config.BasicAuthUsername == "" || Config.BasicAuthPassword == "" {
+		return nil, errors.New("FLAGR_BASIC_AUTH_USERNAME and FLAGR_BASIC_AUTH_PASSWORD must both be set")
+	}
+
 	return &basicAuth{
 		Username:             []byte(Config.BasicAuthUsername),
 		Password:             []byte(Config.BasicAuthPassword),
 		PrefixWhitelistPaths: Config.BasicAuthPrefixWhitelistPaths,
 		ExactWhitelistPaths:  Config.BasicAuthExactWhitelistPaths,
-	}
+	}, nil
 }
 
 type basicAuth struct {

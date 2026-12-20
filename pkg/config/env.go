@@ -244,7 +244,7 @@ var Config = struct {
 	// E.g. sub, email, user, name, and etc in a JWT token.
 	JWTAuthUserClaim string `env:"FLAGR_JWT_AUTH_USER_CLAIM" envDefault:"sub"`
 
-	// "HS256" and "RS256" supported
+	// "HS256", "HS512" and "RS256" supported; anything else fails startup
 	JWTAuthSigningMethod string `env:"FLAGR_JWT_AUTH_SIGNING_METHOD" envDefault:"HS256"`
 
 	// Identify users through headers
