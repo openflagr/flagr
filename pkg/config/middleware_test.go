@@ -32,6 +32,13 @@ const (
 	validHS512JWTTokenWithSecret = "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.G4VTPaWRHtByF6SaHSQFTeu-896jFb2dF2KnYjJTa9MY_a6Tbb9BsO7Uu0Ju_QOGGDI_b-k6U0T6qwj9lA5_Aw"
 )
 
+const testRS256PublicKeyPEM = `-----BEGIN PUBLIC KEY-----
+MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDdlatRjRjogo3WojgGHFHYLugd
+UWAY9iR3fy4arWNA1KoS8kVw33cJibXr8bvwUAUparCwlvdbH6dvEOfou0/gCFQs
+HUfQrSDv+MuSUMAe8jzKE4qW+jK+xQU9a03GUnKHkkle+Q0pX/g6jXZ7r1/xAK5D
+o2kQ+X5xK9cipRgEKwIDAQAB
+-----END PUBLIC KEY-----`
+
 func (o *okHandler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	w.Write([]byte("OK"))
 }
@@ -48,9 +55,11 @@ func TestSetupGlobalMiddleware(t *testing.T) {
 	Config.NewRelicEnabled = false
 
 	Config.JWTAuthEnabled = true
+	Config.JWTAuthSecret = "mysecret"
 	hh = SetupGlobalMiddleware(h)
 	assert.NotNil(t, hh)
 	Config.JWTAuthEnabled = false
+	Config.JWTAuthSecret = ""
 
 	Config.PProfEnabled = false
 	hh = SetupGlobalMiddleware(h)
@@ -63,6 +72,8 @@ func TestJWTAuthMiddleware(t *testing.T) {
 
 	t.Run("it will redirect if jwt enabled but no cookie passed", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		defer func() { Config.JWTAuthEnabled = false }()
 		hh := SetupGlobalMiddleware(h)
 
@@ -76,6 +87,8 @@ func TestJWTAuthMiddleware(t *testing.T) {
 
 	t.Run("it will redirect if jwt enabled with wrong cookie passed", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		defer func() { Config.JWTAuthEnabled = false }()
 		hh := SetupGlobalMiddleware(h)
 
@@ -92,6 +105,8 @@ func TestJWTAuthMiddleware(t *testing.T) {
 
 	t.Run("it will pass if jwt enabled with correct cookie passed", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		defer func() { Config.JWTAuthEnabled = false }()
 		hh := SetupGlobalMiddleware(h)
 
@@ -100,7 +115,7 @@ func TestJWTAuthMiddleware(t *testing.T) {
 		req, _ := http.NewRequest("GET", "http://localhost:18000/api/v1/flags", nil)
 		req.AddCookie(&http.Cookie{
 			Name:  "access_token",
-			Value: validHS256JWTToken,
+			Value: validHS256JWTTokenWithSecret,
 		})
 		hh.ServeHTTP(res, req)
 		assert.Equal(t, http.StatusOK, res.Code)
@@ -108,6 +123,8 @@ func TestJWTAuthMiddleware(t *testing.T) {
 
 	t.Run("it will pass if jwt enabled but with whitelisted path", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		defer func() { Config.JWTAuthEnabled = false }()
 		hh := SetupGlobalMiddleware(h)
 
@@ -120,19 +137,23 @@ func TestJWTAuthMiddleware(t *testing.T) {
 
 	t.Run("it will pass if jwt enabled with correct header token", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		defer func() { Config.JWTAuthEnabled = false }()
 		hh := SetupGlobalMiddleware(h)
 
 		res := httptest.NewRecorder()
 		res.Body = new(bytes.Buffer)
 		req, _ := http.NewRequest("GET", "http://localhost:18000/api/v1/flags", nil)
-		req.Header.Add("Authorization", "Bearer "+validHS256JWTToken)
+		req.Header.Add("Authorization", "Bearer "+validHS256JWTTokenWithSecret)
 		hh.ServeHTTP(res, req)
 		assert.Equal(t, http.StatusOK, res.Code)
 	})
 
 	t.Run("it will redirect if jwt enabled with invalid cookie token and valid header token", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		defer func() { Config.JWTAuthEnabled = false }()
 		hh := SetupGlobalMiddleware(h)
 
@@ -143,7 +164,7 @@ func TestJWTAuthMiddleware(t *testing.T) {
 			Name:  "access_token",
 			Value: "invalid_jwt",
 		})
-		req.Header.Add("Authorization", "Bearer "+validHS256JWTToken)
+		req.Header.Add("Authorization", "Bearer "+validHS256JWTTokenWithSecret)
 		hh.ServeHTTP(res, req)
 		assert.Equal(t, http.StatusTemporaryRedirect, res.Code)
 	})
@@ -151,9 +172,11 @@ func TestJWTAuthMiddleware(t *testing.T) {
 	t.Run("it will redirect if jwt enabled and a cookie token encrypted with the wrong method", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
 		Config.JWTAuthSigningMethod = "RS256"
+		Config.JWTAuthSecret = testRS256PublicKeyPEM
 		defer func() {
 			Config.JWTAuthEnabled = false
 			Config.JWTAuthSigningMethod = "HS256"
+			Config.JWTAuthSecret = ""
 		}()
 		hh := SetupGlobalMiddleware(h)
 
@@ -171,12 +194,7 @@ func TestJWTAuthMiddleware(t *testing.T) {
 	t.Run("it will pass if jwt enabled with correct header token encrypted using RS256", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
 		Config.JWTAuthSigningMethod = "RS256"
-		Config.JWTAuthSecret = `-----BEGIN PUBLIC KEY-----
-MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDdlatRjRjogo3WojgGHFHYLugd
-UWAY9iR3fy4arWNA1KoS8kVw33cJibXr8bvwUAUparCwlvdbH6dvEOfou0/gCFQs
-HUfQrSDv+MuSUMAe8jzKE4qW+jK+xQU9a03GUnKHkkle+Q0pX/g6jXZ7r1/xAK5D
-o2kQ+X5xK9cipRgEKwIDAQAB
------END PUBLIC KEY-----`
+		Config.JWTAuthSecret = testRS256PublicKeyPEM
 		defer func() {
 			Config.JWTAuthEnabled = false
 			Config.JWTAuthSigningMethod = "HS256"
@@ -212,24 +230,16 @@ o2kQ+X5xK9cipRgEKwIDAQAB
 		assert.Equal(t, http.StatusOK, res.Code)
 	})
 
-	t.Run("it will pass with a correct HS256 token cookie when signing method is wrong and it defaults to empty string secret", func(t *testing.T) {
+	t.Run("it will panic if jwt enabled with an unknown signing method instead of falling back to an empty secret", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
 		Config.JWTAuthSigningMethod = "invalid"
+		Config.JWTAuthSecret = "mysecret"
 		defer func() {
 			Config.JWTAuthEnabled = false
 			Config.JWTAuthSigningMethod = "HS256"
+			Config.JWTAuthSecret = ""
 		}()
-		hh := SetupGlobalMiddleware(h)
-
-		res := httptest.NewRecorder()
-		res.Body = new(bytes.Buffer)
-		req, _ := http.NewRequest("GET", "http://localhost:18000/api/v1/flags", nil)
-		req.AddCookie(&http.Cookie{
-			Name:  "access_token",
-			Value: validHS256JWTToken,
-		})
-		hh.ServeHTTP(res, req)
-		assert.Equal(t, http.StatusOK, res.Code)
+		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
 	})
 
 	t.Run("it will pass if jwt enabled with correct header token encrypted using HS512", func(t *testing.T) {
@@ -239,7 +249,7 @@ o2kQ+X5xK9cipRgEKwIDAQAB
 		defer func() {
 			Config.JWTAuthEnabled = false
 			Config.JWTAuthSecret = ""
-			Config.JWTAuthSigningMethod = ""
+			Config.JWTAuthSigningMethod = "HS256"
 		}()
 		hh := SetupGlobalMiddleware(h)
 
@@ -260,6 +270,8 @@ func TestJWTAuthMiddlewareWithUnauthorized(t *testing.T) {
 
 	t.Run("it will return 401 if no cookie passed", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		Config.JWTAuthNoTokenStatusCode = http.StatusUnauthorized
 		defer func() {
 			Config.JWTAuthEnabled = false
@@ -276,6 +288,8 @@ func TestJWTAuthMiddlewareWithUnauthorized(t *testing.T) {
 
 	t.Run("it will return 200 if cookie passed", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		Config.JWTAuthNoTokenStatusCode = http.StatusUnauthorized
 		defer func() {
 			Config.JWTAuthEnabled = false
@@ -288,7 +302,7 @@ func TestJWTAuthMiddlewareWithUnauthorized(t *testing.T) {
 		req, _ := http.NewRequest("GET", "http://localhost:18000/api/v1/flags", nil)
 		req.AddCookie(&http.Cookie{
 			Name:  "access_token",
-			Value: validHS256JWTToken,
+			Value: validHS256JWTTokenWithSecret,
 		})
 		hh.ServeHTTP(res, req)
 		assert.Equal(t, http.StatusOK, res.Code)
@@ -296,6 +310,8 @@ func TestJWTAuthMiddlewareWithUnauthorized(t *testing.T) {
 
 	t.Run("it will return 200 for some paths", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		Config.JWTAuthNoTokenStatusCode = http.StatusUnauthorized
 		defer func() {
 			Config.JWTAuthEnabled = false
@@ -317,6 +333,8 @@ func TestJWTAuthMiddlewareWithUnauthorized(t *testing.T) {
 
 	t.Run("it will return 401 for some paths", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		Config.JWTAuthNoTokenStatusCode = http.StatusUnauthorized
 		defer func() {
 			Config.JWTAuthEnabled = false
@@ -338,6 +356,8 @@ func TestJWTAuthMiddlewareWithUnauthorized(t *testing.T) {
 
 	t.Run("current-dir dots do not skip JWT whitelist", func(t *testing.T) {
 		Config.JWTAuthEnabled = true
+		Config.JWTAuthSecret = "mysecret"
+		defer func() { Config.JWTAuthSecret = "" }()
 		Config.JWTAuthNoTokenStatusCode = http.StatusUnauthorized
 		defer func() {
 			Config.JWTAuthEnabled = false
@@ -768,4 +788,97 @@ func TestIsFlagsAPIPath(t *testing.T) {
 			assert.Equal(t, tc.want, d.isFlagsAPIPath(tc.path))
 		})
 	}
+}
+
+// Auth enabled but misconfigured must fail closed at setup instead of
+// serving with forgeable empty credentials.
+func TestAuthMiddlewareFailsClosed(t *testing.T) {
+	h := &okHandler{}
+
+	resetJWT := func() {
+		Config.JWTAuthEnabled = false
+		Config.JWTAuthSigningMethod = "HS256"
+		Config.JWTAuthSecret = ""
+	}
+	resetBasic := func() {
+		Config.BasicAuthEnabled = false
+		Config.BasicAuthUsername = ""
+		Config.BasicAuthPassword = ""
+	}
+
+	t.Run("jwt HS256 with empty secret panics", func(t *testing.T) {
+		Config.JWTAuthEnabled = true
+		Config.JWTAuthSigningMethod = "HS256"
+		Config.JWTAuthSecret = ""
+		defer resetJWT()
+		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
+	})
+
+	t.Run("jwt HS512 with empty secret panics", func(t *testing.T) {
+		Config.JWTAuthEnabled = true
+		Config.JWTAuthSigningMethod = "HS512"
+		Config.JWTAuthSecret = ""
+		defer resetJWT()
+		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
+	})
+
+	t.Run("jwt unknown signing method panics even with a secret set", func(t *testing.T) {
+		for _, method := range []string{"HS999", "hs256", ""} {
+			Config.JWTAuthEnabled = true
+			Config.JWTAuthSigningMethod = method
+			Config.JWTAuthSecret = "mysecret"
+			assert.Panics(t, func() { SetupGlobalMiddleware(h) }, method)
+			resetJWT()
+		}
+	})
+
+	t.Run("jwt RS256 with invalid PEM panics", func(t *testing.T) {
+		Config.JWTAuthEnabled = true
+		Config.JWTAuthSigningMethod = "RS256"
+		Config.JWTAuthSecret = "not-a-pem"
+		defer resetJWT()
+		assert.Panics(t, func() { SetupGlobalMiddleware(h) })
+	})
+
+	t.Run("basic auth with empty username or password panics", func(t *testing.T) {
+		for _, creds := range [][2]string{{"", ""}, {"admin", ""}, {"", "password"}} {
+			Config.BasicAuthEnabled = true
+			Config.BasicAuthUsername = creds[0]
+			Config.BasicAuthPassword = creds[1]
+			assert.Panics(t, func() { SetupGlobalMiddleware(h) }, creds)
+			resetBasic()
+		}
+	})
+
+	// Negative controls: correctly configured auth rejects the empty
+	// credentials that the misconfigured setup used to accept.
+	t.Run("real jwt secret rejects empty-key token", func(t *testing.T) {
+		Config.JWTAuthEnabled = true
+		Config.JWTAuthSigningMethod = "HS256"
+		Config.JWTAuthSecret = "mysecret"
+		defer resetJWT()
+		hh := SetupGlobalMiddleware(h)
+
+		res := httptest.NewRecorder()
+		res.Body = new(bytes.Buffer)
+		req, _ := http.NewRequest("GET", "http://localhost:18000/api/v1/flags", nil)
+		req.AddCookie(&http.Cookie{Name: "access_token", Value: validHS256JWTToken})
+		hh.ServeHTTP(res, req)
+		assert.Equal(t, http.StatusTemporaryRedirect, res.Code)
+	})
+
+	t.Run("real basic credentials reject empty username and password", func(t *testing.T) {
+		Config.BasicAuthEnabled = true
+		Config.BasicAuthUsername = "admin"
+		Config.BasicAuthPassword = "password"
+		defer resetBasic()
+		hh := SetupGlobalMiddleware(h)
+
+		res := httptest.NewRecorder()
+		res.Body = new(bytes.Buffer)
+		req, _ := http.NewRequest("GET", "http://localhost:18000/api/v1/flags", nil)
+		req.SetBasicAuth("", "")
+		hh.ServeHTTP(res, req)
+		assert.Equal(t, http.StatusUnauthorized, res.Code)
+	})
 }

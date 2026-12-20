@@ -145,21 +145,34 @@ setupJWTAuthMiddleware setup an JWTMiddleware from the ENV config
 func setupJWTAuthMiddleware() *jwtAuth {
 	var signingMethod jwt.SigningMethod
 	var validationKey any
-	var errParsingKey error
 
+	// Fail closed: JWT auth enabled with an empty secret, an unparsable
+	// RS256 key, or an unknown signing method must refuse to start rather
+	// than serve with a forgeable empty validation key.
 	switch Config.JWTAuthSigningMethod {
-	case "HS256":
-		signingMethod = jwt.SigningMethodHS256
-		validationKey = []byte(Config.JWTAuthSecret)
-	case "HS512":
-		signingMethod = jwt.SigningMethodHS512
+	case "HS256", "HS512":
+		if Config.JWTAuthSecret == "" {
+			panic("FLAGR_JWT_AUTH_ENABLED is true with signing method " +
+				Config.JWTAuthSigningMethod +
+				" but FLAGR_JWT_AUTH_SECRET is empty; set FLAGR_JWT_AUTH_SECRET or disable JWT auth")
+		}
+		if Config.JWTAuthSigningMethod == "HS256" {
+			signingMethod = jwt.SigningMethodHS256
+		} else {
+			signingMethod = jwt.SigningMethodHS512
+		}
 		validationKey = []byte(Config.JWTAuthSecret)
 	case "RS256":
 		signingMethod = jwt.SigningMethodRS256
-		validationKey, errParsingKey = jwt.ParseRSAPublicKeyFromPEM([]byte(Config.JWTAuthSecret))
+		key, err := jwt.ParseRSAPublicKeyFromPEM([]byte(Config.JWTAuthSecret))
+		if err != nil {
+			panic(fmt.Sprintf("FLAGR_JWT_AUTH_ENABLED is true with signing method RS256 "+
+				"but FLAGR_JWT_AUTH_SECRET is not a valid RSA public key PEM: %v", err))
+		}
+		validationKey = key
 	default:
-		signingMethod = jwt.SigningMethodHS256
-		validationKey = []byte("")
+		panic(fmt.Sprintf("FLAGR_JWT_AUTH_ENABLED is true but FLAGR_JWT_AUTH_SIGNING_METHOD=%q "+
+			"is not supported; set it to HS256, HS512, or RS256", Config.JWTAuthSigningMethod))
 	}
 
 	return &jwtAuth{
@@ -167,7 +180,7 @@ func setupJWTAuthMiddleware() *jwtAuth {
 		ExactWhitelistPaths:  Config.JWTAuthExactWhitelistPaths,
 		JWTMiddleware: jwtmiddleware.New(jwtmiddleware.Options{
 			ValidationKeyGetter: func(token *jwt.Token) (any, error) {
-				return validationKey, errParsingKey
+				return validationKey, nil
 			},
 			SigningMethod: signingMethod,
 			Extractor: jwtmiddleware.FromFirst(
@@ -235,6 +248,12 @@ func (a *jwtAuth) ServeHTTP(w http.ResponseWriter, req *http.Request, next http.
 setupBasicAuthMiddleware setup an BasicMiddleware from the ENV config
 */
 func setupBasicAuthMiddleware() *basicAuth {
+	// Fail closed: basic auth enabled with empty credentials would accept
+	// a request sending ":" (empty username and password).
+	if Config.BasicAuthUsername == "" || Config.BasicAuthPassword == "" {
+		panic("FLAGR_BASIC_AUTH_ENABLED is true but FLAGR_BASIC_AUTH_USERNAME " +
+			"and/or FLAGR_BASIC_AUTH_PASSWORD is empty; set both or disable basic auth")
+	}
 	return &basicAuth{
 		Username:             []byte(Config.BasicAuthUsername),
 		Password:             []byte(Config.BasicAuthPassword),
