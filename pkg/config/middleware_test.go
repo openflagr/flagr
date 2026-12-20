@@ -779,52 +779,51 @@ func TestIsFlagsAPIPath(t *testing.T) {
 }
 
 // Auth enabled but misconfigured must fail closed at setup instead of
-// serving with forgeable empty credentials. The validators are pure
-// functions returning errors (setup turns an error into logrus.Fatalf),
-// so they can be table-tested without touching global Config.
-func TestJWTSigningKey(t *testing.T) {
-	t.Parallel()
-
+// serving with forgeable empty credentials. The setup functions return
+// the error (SetupGlobalMiddleware turns it into logrus.Fatalf). They
+// read the global Config, so these tests are not parallel.
+func TestSetupJWTAuthMiddlewareFailsClosed(t *testing.T) {
 	tests := []struct {
 		name    string
 		method  string
 		secret  string
-		wantAlg string // expected signing method; empty means wantErr
-		wantErr string // substring of the expected error
+		wantErr string // empty means success
 	}{
-		{name: "HS256 with secret", method: "HS256", secret: "mysecret", wantAlg: "HS256"},
-		{name: "HS512 with secret", method: "HS512", secret: "mysecret", wantAlg: "HS512"},
-		{name: "RS256 with valid PEM", method: "RS256", secret: testRS256PublicKeyPEM, wantAlg: "RS256"},
-		{name: "HS256 with empty secret", method: "HS256", wantErr: "FLAGR_JWT_AUTH_SECRET is empty"},
-		{name: "HS512 with empty secret", method: "HS512", wantErr: "FLAGR_JWT_AUTH_SECRET is empty"},
-		{name: "RS256 with invalid PEM", method: "RS256", secret: "not-a-pem", wantErr: "not a valid RSA public key PEM"},
-		{name: "RS256 with empty secret", method: "RS256", wantErr: "not a valid RSA public key PEM"},
-		{name: "unknown method with secret set", method: "HS999", secret: "mysecret", wantErr: "is not supported"},
-		{name: "lowercase method is not a fallback", method: "hs256", secret: "mysecret", wantErr: "is not supported"},
-		{name: "empty method is not a fallback", method: "", secret: "mysecret", wantErr: "is not supported"},
+		{name: "HS256 with secret", method: "HS256", secret: "mysecret"},
+		{name: "HS512 with secret", method: "HS512", secret: "mysecret"},
+		{name: "RS256 with valid PEM", method: "RS256", secret: testRS256PublicKeyPEM},
+		{name: "HS256 empty secret", method: "HS256", wantErr: "must not be blank"},
+		{name: "HS512 empty secret", method: "HS512", wantErr: "must not be blank"},
+		{name: "HS256 whitespace secret", method: "HS256", secret: " \n", wantErr: "must not be blank"},
+		{name: "RS256 invalid PEM", method: "RS256", secret: "not-a-pem", wantErr: "not a valid RSA public key"},
+		{name: "RS256 empty secret", method: "RS256", wantErr: "not a valid RSA public key"},
+		{name: "unknown method", method: "HS999", secret: "mysecret", wantErr: "not supported"},
+		{name: "lowercase method", method: "hs256", secret: "mysecret", wantErr: "not supported"},
+		{name: "empty method", secret: "mysecret", wantErr: "not supported"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+			Config.JWTAuthSigningMethod = tt.method
+			Config.JWTAuthSecret = tt.secret
+			defer func() {
+				Config.JWTAuthSigningMethod = "HS256"
+				Config.JWTAuthSecret = ""
+			}()
 
-			method, key, err := jwtSigningKey(tt.method, tt.secret)
+			auth, err := setupJWTAuthMiddleware()
 			if tt.wantErr != "" {
 				assert.ErrorContains(t, err, tt.wantErr)
-				assert.Nil(t, method)
-				assert.Nil(t, key)
+				assert.Nil(t, auth)
 				return
 			}
 			assert.NoError(t, err)
-			assert.Equal(t, tt.wantAlg, method.Alg())
-			assert.NotNil(t, key)
+			assert.NotNil(t, auth)
 		})
 	}
 }
 
-func TestValidateBasicAuthConfig(t *testing.T) {
-	t.Parallel()
-
+func TestSetupBasicAuthMiddlewareFailsClosed(t *testing.T) {
 	tests := []struct {
 		name     string
 		username string
@@ -839,14 +838,21 @@ func TestValidateBasicAuthConfig(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+			Config.BasicAuthUsername = tt.username
+			Config.BasicAuthPassword = tt.password
+			defer func() {
+				Config.BasicAuthUsername = ""
+				Config.BasicAuthPassword = ""
+			}()
 
-			err := validateBasicAuthConfig(tt.username, tt.password)
+			auth, err := setupBasicAuthMiddleware()
 			if tt.wantErr {
 				assert.ErrorContains(t, err, "FLAGR_BASIC_AUTH_USERNAME")
-			} else {
-				assert.NoError(t, err)
+				assert.Nil(t, auth)
+				return
 			}
+			assert.NoError(t, err)
+			assert.NotNil(t, auth)
 		})
 	}
 }

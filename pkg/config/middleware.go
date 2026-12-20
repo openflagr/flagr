@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/DataDog/datadog-go/statsd"
@@ -89,11 +90,19 @@ func SetupGlobalMiddleware(handler http.Handler) http.Handler {
 	n.Use(negroni.HandlerFunc(rejectDotDotPath))
 
 	if Config.JWTAuthEnabled {
-		n.Use(setupJWTAuthMiddleware())
+		jwtMW, err := setupJWTAuthMiddleware()
+		if err != nil {
+			logrus.Fatalf("refusing to start with invalid JWT auth config: %v", err)
+		}
+		n.Use(jwtMW)
 	}
 
 	if Config.BasicAuthEnabled {
-		n.Use(setupBasicAuthMiddleware())
+		basicMW, err := setupBasicAuthMiddleware()
+		if err != nil {
+			logrus.Fatalf("refusing to start with invalid basic auth config: %v", err)
+		}
+		n.Use(basicMW)
 	}
 
 	if Config.UIEnabled {
@@ -140,87 +149,67 @@ func setupRecoveryMiddleware() *negroni.Recovery {
 	return r
 }
 
-// setupJWTAuthMiddleware builds the JWT auth middleware from the env
-// config. It is only called when JWT auth is enabled, and it fails
-// closed: a misconfiguration that would leave a forgeable validation
-// key (empty HMAC secret, unparsable RS256 key, unknown signing
-// method) refuses to start instead of serving.
-func setupJWTAuthMiddleware() *jwtAuth {
-	signingMethod, validationKey, err := jwtSigningKey(
-		Config.JWTAuthSigningMethod, Config.JWTAuthSecret)
-	if err != nil {
-		logrus.Fatalf("refusing to start with invalid JWT auth configuration: %v", err)
+// setupJWTAuthMiddleware builds the JWT middleware from the env config.
+// It fails closed: a config that would leave a forgeable validation key
+// (blank HMAC secret, bad RS256 key, unknown signing method) is an error.
+func setupJWTAuthMiddleware() (*jwtAuth, error) {
+	var signingMethod jwt.SigningMethod
+	var validationKey any
+
+	switch Config.JWTAuthSigningMethod {
+	case "HS256", "HS512":
+		if strings.TrimSpace(Config.JWTAuthSecret) == "" {
+			return nil, errors.New("FLAGR_JWT_AUTH_SECRET must not be blank for HS256/HS512")
+		}
+		signingMethod = jwt.GetSigningMethod(Config.JWTAuthSigningMethod)
+		validationKey = []byte(Config.JWTAuthSecret)
+	case "RS256":
+		key, err := jwt.ParseRSAPublicKeyFromPEM([]byte(Config.JWTAuthSecret))
+		if err != nil {
+			return nil, fmt.Errorf("FLAGR_JWT_AUTH_SECRET is not a valid RSA public key PEM: %w", err)
+		}
+		signingMethod = jwt.SigningMethodRS256
+		validationKey = key
+	default:
+		return nil, fmt.Errorf("FLAGR_JWT_AUTH_SIGNING_METHOD %q is not supported (use HS256, HS512 or RS256)",
+			Config.JWTAuthSigningMethod)
 	}
 
 	return &jwtAuth{
 		PrefixWhitelistPaths: Config.JWTAuthPrefixWhitelistPaths,
 		ExactWhitelistPaths:  Config.JWTAuthExactWhitelistPaths,
 		JWTMiddleware: jwtmiddleware.New(jwtmiddleware.Options{
-			ValidationKeyGetter: func(*jwt.Token) (any, error) {
+			ValidationKeyGetter: func(token *jwt.Token) (any, error) {
 				return validationKey, nil
 			},
 			SigningMethod: signingMethod,
 			Extractor: jwtmiddleware.FromFirst(
-				jwtCookieExtractor,
+				func(r *http.Request) (string, error) {
+					c, err := r.Cookie(Config.JWTAuthCookieTokenName)
+					if err != nil {
+						return "", nil
+					}
+					return c.Value, nil
+				},
 				jwtmiddleware.FromAuthHeader,
 			),
 			UserProperty: Config.JWTAuthUserProperty,
 			Debug:        Config.JWTAuthDebug,
 			ErrorHandler: jwtErrorHandler,
 		}),
-	}
+	}, nil
 }
 
-// jwtSigningKey resolves the configured signing method and secret into
-// the method and validation key used to verify tokens. It returns an
-// error for any configuration that would fail open; in particular an
-// unknown (or empty) method is an error, never a silent fallback.
-func jwtSigningKey(method, secret string) (jwt.SigningMethod, any, error) {
-	switch method {
-	case "HS256", "HS512":
-		if secret == "" {
-			return nil, nil, fmt.Errorf(
-				"FLAGR_JWT_AUTH_SECRET is empty for signing method %s; "+
-					"set FLAGR_JWT_AUTH_SECRET or disable JWT auth", method)
-		}
-		if method == "HS256" {
-			return jwt.SigningMethodHS256, []byte(secret), nil
-		}
-		return jwt.SigningMethodHS512, []byte(secret), nil
-	case "RS256":
-		key, err := jwt.ParseRSAPublicKeyFromPEM([]byte(secret))
-		if err != nil {
-			return nil, nil, fmt.Errorf(
-				"FLAGR_JWT_AUTH_SECRET is not a valid RSA public key PEM "+
-					"for signing method RS256: %w", err)
-		}
-		return jwt.SigningMethodRS256, key, nil
-	default:
-		return nil, nil, fmt.Errorf(
-			"FLAGR_JWT_AUTH_SIGNING_METHOD=%q is not supported; "+
-				"set it to HS256, HS512, or RS256", method)
-	}
-}
-
-// jwtCookieExtractor reads the token from the configured cookie. A
-// missing cookie is not an error: FromFirst falls through to the
-// Authorization header extractor.
-func jwtCookieExtractor(r *http.Request) (string, error) {
-	cookie, err := r.Cookie(Config.JWTAuthCookieTokenName)
-	if err != nil {
-		return "", nil
-	}
-	return cookie.Value, nil
-}
-
-func jwtErrorHandler(w http.ResponseWriter, r *http.Request, _ string) {
-	if Config.JWTAuthNoTokenStatusCode == http.StatusTemporaryRedirect {
+func jwtErrorHandler(w http.ResponseWriter, r *http.Request, err string) {
+	switch Config.JWTAuthNoTokenStatusCode {
+	case http.StatusTemporaryRedirect:
 		http.Redirect(w, r, Config.JWTAuthNoTokenRedirectURL, http.StatusTemporaryRedirect)
 		return
+	default:
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer realm="%s"`, Config.JWTAuthNoTokenRedirectURL))
+		http.Error(w, "Not authorized", http.StatusUnauthorized)
+		return
 	}
-	w.Header().Set("WWW-Authenticate",
-		fmt.Sprintf(`Bearer realm="%s"`, Config.JWTAuthNoTokenRedirectURL))
-	http.Error(w, "Not authorized", http.StatusUnauthorized)
 }
 
 type jwtAuth struct {
@@ -239,15 +228,12 @@ func (a *jwtAuth) whitelist(req *http.Request) bool {
 		}
 	}
 
-	return hasWhitelistedPrefix(a.PrefixWhitelistPaths, path)
-}
-
-// hasWhitelistedPrefix reports whether path falls under any non-empty
-// whitelist prefix.
-func hasWhitelistedPrefix(prefixes []string, path string) bool {
-	return slices.ContainsFunc(prefixes, func(prefix string) bool {
-		return prefix != "" && util.HasSafePrefix(path, prefix)
-	})
+	for _, p := range a.PrefixWhitelistPaths {
+		if p != "" && util.HasSafePrefix(path, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *jwtAuth) ServeHTTP(w http.ResponseWriter, req *http.Request, next http.HandlerFunc) {
@@ -258,14 +244,12 @@ func (a *jwtAuth) ServeHTTP(w http.ResponseWriter, req *http.Request, next http.
 	a.JWTMiddleware.HandlerWithNext(w, req, next)
 }
 
-// setupBasicAuthMiddleware builds the basic auth middleware from the
-// env config. It is only called when basic auth is enabled, and it
-// fails closed: empty credentials would accept a request sending ":"
-// (empty username and password), so it refuses to start instead.
-func setupBasicAuthMiddleware() *basicAuth {
-	if err := validateBasicAuthConfig(
-		Config.BasicAuthUsername, Config.BasicAuthPassword); err != nil {
-		logrus.Fatalf("refusing to start with invalid basic auth configuration: %v", err)
+// setupBasicAuthMiddleware builds the basic auth middleware from the env
+// config. It fails closed: empty credentials would let a request sending
+// ":" through, so they are an error.
+func setupBasicAuthMiddleware() (*basicAuth, error) {
+	if Config.BasicAuthUsername == "" || Config.BasicAuthPassword == "" {
+		return nil, errors.New("FLAGR_BASIC_AUTH_USERNAME and FLAGR_BASIC_AUTH_PASSWORD must both be set")
 	}
 
 	return &basicAuth{
@@ -273,18 +257,7 @@ func setupBasicAuthMiddleware() *basicAuth {
 		Password:             []byte(Config.BasicAuthPassword),
 		PrefixWhitelistPaths: Config.BasicAuthPrefixWhitelistPaths,
 		ExactWhitelistPaths:  Config.BasicAuthExactWhitelistPaths,
-	}
-}
-
-// validateBasicAuthConfig rejects empty basic auth credentials, which
-// would otherwise be matchable by sending ":".
-func validateBasicAuthConfig(username, password string) error {
-	if username == "" || password == "" {
-		return errors.New(
-			"FLAGR_BASIC_AUTH_USERNAME and/or FLAGR_BASIC_AUTH_PASSWORD " +
-				"is empty; set both or disable basic auth")
-	}
-	return nil
+	}, nil
 }
 
 type basicAuth struct {
@@ -301,7 +274,12 @@ func (a *basicAuth) whitelist(req *http.Request) bool {
 		return true
 	}
 
-	return hasWhitelistedPrefix(a.PrefixWhitelistPaths, path)
+	for _, p := range a.PrefixWhitelistPaths {
+		if p != "" && util.HasSafePrefix(path, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *basicAuth) ServeHTTP(w http.ResponseWriter, req *http.Request, next http.HandlerFunc) {
@@ -311,9 +289,7 @@ func (a *basicAuth) ServeHTTP(w http.ResponseWriter, req *http.Request, next htt
 	}
 
 	username, password, ok := req.BasicAuth()
-	usernameMatch := subtle.ConstantTimeCompare(a.Username, []byte(username)) == 1
-	passwordMatch := subtle.ConstantTimeCompare(a.Password, []byte(password)) == 1
-	if !ok || !usernameMatch || !passwordMatch {
+	if !ok || subtle.ConstantTimeCompare(a.Username, []byte(username)) != 1 || subtle.ConstantTimeCompare(a.Password, []byte(password)) != 1 {
 		w.Header().Set("WWW-Authenticate", `Basic realm="you shall not pass"`)
 		http.Error(w, "Not authorized", http.StatusUnauthorized)
 		return
