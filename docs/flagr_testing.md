@@ -4,7 +4,7 @@ Run all test suites through `make` from the repo root (`make help`).
 
 | What you changed | Command | What it runs |
 |------------------|---------|--------------|
-| Go code (`pkg/`) | `make test` | `gofmt`, `golangci-lint`, `swagger validate`, `go test ./pkg/...` |
+| Go code (`pkg/`) | `make test` | `gofmt`, `golangci-lint`, `swagger flatten` + `swagger validate` on `swagger/index.yaml`, `go test ./pkg/...` |
 | API or handler behavior | `make test-integration` | HTTP suite against local SQLite server |
 | Multi-DB / legacy compat | `make test-integration-compose` | Same HTTP suite across 6 Docker Compose DBs |
 | UI (`browser/flagr-ui/`) | `make flagr-ui-check` | ESLint, `vue-tsc`, Vitest (fast loop) |

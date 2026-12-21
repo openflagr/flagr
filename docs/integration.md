@@ -200,7 +200,7 @@ After decoding `json=`, `GET` runs the same `Validate` and `ContextValidate` che
 - Missing `json` query param returns HTTP `422` (go-swagger required parameter check).
 - Invalid JSON, schema mismatch, or query over cap returns HTTP `400` (`json is not valid ...` or `exceeds maximum`).
 - Unknown flags and unmatched segments return HTTP `200` with blank or partial results.
-- `POST` may return HTTP `422` from go-swagger on invalid bind.
+- `POST` returns HTTP `422` when the body fails schema validation, such as a `null` item in `entities[]`.
 
 > **Note:** `GET /api/v1/evaluation/batch` injects `@ts*` keys only, not `@http_*` headers. Use `POST /api/v1/evaluation/batch` if your batch rules match HTTP headers. See [Built-in context injection](flagr_injected_context.md).
 

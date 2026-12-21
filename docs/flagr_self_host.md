@@ -41,7 +41,7 @@ git clone https://github.com/openflagr/flagr.git && cd flagr
 make build && ./flagr --port 18000
 ```
 
-For TLS, pass `--scheme=https` and the certificate flags. Local full stack: `make start` (see [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)).
+For TLS, pass `--scheme=https`, `--tls-certificate`, and `--tls-key` (or set `TLS_CERTIFICATE` and `TLS_PRIVATE_KEY`). For an encrypted key, also pass `--tls-key-passphrase-file` (`TLS_PRIVATE_KEY_PASSPHRASE_FILE`). Flagr uses Go's default key exchange groups, including hybrid post-quantum `X25519MLKEM768`. Skip these flags when a proxy or ingress terminates TLS. Local full stack: `make start` (see [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md)).
 
 ## Choosing a deployment mode
 
