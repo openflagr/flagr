@@ -159,7 +159,12 @@ docs-sync-snippets:
 	@mkdir -p $(DOCS_DIR)/snippets
 	@cp $(CURDIR)/pkg/config/env.go $(DOCS_DIR)/snippets/env.go
 
-serve-docs: docs-sync-snippets
+# Stage the generated OpenAPI spec next to docs/api_docs/index.html for local ReDoc preview (git-ignored).
+.PHONY: docs-sync-api-spec
+docs-sync-api-spec:
+	@cp $(CURDIR)/swagger_gen/restapi/swagger.json $(DOCS_DIR)/api_docs/swagger.json
+
+serve-docs: docs-sync-snippets docs-sync-api-spec
 	@cd $(DOCS_DIR) && npm ci && npm run docs:dev -- --port 8081 --host 127.0.0.1
 
 build-docs: docs-sync-snippets
@@ -259,4 +264,4 @@ verify_lint:
 
 verify_swagger:
 	@echo "Running $@"
-	@$(call with_gobin,tmp="$(CURDIR)/.swagger-validate.tmp.json"; trap 'rm -f "$$tmp"' EXIT; swagger flatten --quiet --format=json -o "$$tmp" $(CURDIR)/swagger/index.yaml && swagger validate "$$tmp")
+	@$(call with_gobin,tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; swagger flatten --quiet --format=json -o "$$tmp" $(CURDIR)/swagger/index.yaml && swagger validate "$$tmp")

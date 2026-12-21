@@ -9,7 +9,7 @@ Send one HTTP request to evaluate a flag for an entity. Base URL: `https://<flag
 - Hard guarantees: [Behavioral contracts](flagr_behavioral_contracts.md)
 - Concepts and bucketing: [Overview](flagr_overview.md)
 - Deployment: [Self-hosting](flagr_self_host.md)
-- OpenAPI schema: [API reference](https://openflagr.github.io/flagr/api_docs/)
+- OpenAPI schema: [API reference](https://openflagr.github.io/flagr/api_docs/). Download the spec from [`swagger.json`](https://openflagr.github.io/flagr/api_docs/swagger.json). It replaces `bundle.yaml`, which Flagr no longer publishes.
 
 ### Eval vs exposure {#eval-vs-exposure}
 
