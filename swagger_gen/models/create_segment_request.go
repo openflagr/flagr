@@ -77,7 +77,7 @@ func (m *CreateSegmentRequest) validateRolloutPercent(formats strfmt.Registry) e
 }
 
 // ContextValidate validates this create segment request based on context it is used
-func (m *CreateSegmentRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *CreateSegmentRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

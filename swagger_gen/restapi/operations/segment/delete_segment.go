@@ -26,11 +26,9 @@ func NewDeleteSegment(ctx *middleware.Context, handler DeleteSegmentHandler) *De
 	return &DeleteSegment{Context: ctx, Handler: handler}
 }
 
-/*
-	DeleteSegment swagger:route DELETE /flags/{flagID}/segments/{segmentID} segment deleteSegment
-
-DeleteSegment delete segment API
-*/
+// DeleteSegment swagger:route DELETE /flags/{flagID}/segments/{segmentID} segment deleteSegment
+//
+// DeleteSegment delete segment API
 type DeleteSegment struct {
 	Context *middleware.Context
 	Handler DeleteSegmentHandler

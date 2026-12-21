@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // FindSegmentsOKCode is the HTTP code returned for type FindSegmentsOK
 const FindSegmentsOKCode int = 200
 
-/*
-FindSegmentsOK segments ordered by rank of the flag
-
-swagger:response findSegmentsOK
-*/
+// FindSegmentsOK segments ordered by rank of the flag
+//
+// swagger:response findSegmentsOK
 type FindSegmentsOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []*models.Segment `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewFindSegmentsOK() *FindSegmentsOK {
 	return &FindSegmentsOK{}
 }
 
-// WithPayload adds the payload to the find segments o k response
+// WithPayload adds the payload to the find segments OK response
 func (o *FindSegmentsOK) WithPayload(payload []*models.Segment) *FindSegmentsOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the find segments o k response
+// SetPayload sets the payload to the find segments OK response
 func (o *FindSegmentsOK) SetPayload(payload []*models.Segment) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *FindSegmentsOK) WriteResponse(rw http.ResponseWriter, producer runtime.
 	}
 }
 
-/*
-FindSegmentsDefault generic error response
-
-swagger:response findSegmentsDefault
-*/
+// FindSegmentsDefault generic error response
+//
+// swagger:response findSegmentsDefault
 type FindSegmentsDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

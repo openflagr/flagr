@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // FindAllTagsOKCode is the HTTP code returned for type FindAllTagsOK
 const FindAllTagsOKCode int = 200
 
-/*
-FindAllTagsOK list all the tags
-
-swagger:response findAllTagsOK
-*/
+// FindAllTagsOK list all the tags
+//
+// swagger:response findAllTagsOK
 type FindAllTagsOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []*models.Tag `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewFindAllTagsOK() *FindAllTagsOK {
 	return &FindAllTagsOK{}
 }
 
-// WithPayload adds the payload to the find all tags o k response
+// WithPayload adds the payload to the find all tags OK response
 func (o *FindAllTagsOK) WithPayload(payload []*models.Tag) *FindAllTagsOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the find all tags o k response
+// SetPayload sets the payload to the find all tags OK response
 func (o *FindAllTagsOK) SetPayload(payload []*models.Tag) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *FindAllTagsOK) WriteResponse(rw http.ResponseWriter, producer runtime.P
 	}
 }
 
-/*
-FindAllTagsDefault generic error response
-
-swagger:response findAllTagsDefault
-*/
+// FindAllTagsDefault generic error response
+//
+// swagger:response findAllTagsDefault
 type FindAllTagsDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

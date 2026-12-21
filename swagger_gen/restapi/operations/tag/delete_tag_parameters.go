@@ -27,19 +27,15 @@ func NewDeleteTagParams() DeleteTagParams {
 type DeleteTagParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*numeric ID of the flag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
-
-	/*numeric ID of the tag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the tag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	TagID int64
 }
 

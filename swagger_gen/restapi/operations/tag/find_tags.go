@@ -26,11 +26,9 @@ func NewFindTags(ctx *middleware.Context, handler FindTagsHandler) *FindTags {
 	return &FindTags{Context: ctx, Handler: handler}
 }
 
-/*
-	FindTags swagger:route GET /flags/{flagID}/tags tag findTags
-
-FindTags find tags API
-*/
+// FindTags swagger:route GET /flags/{flagID}/tags tag findTags
+//
+// FindTags find tags API
 type FindTags struct {
 	Context *middleware.Context
 	Handler FindTagsHandler

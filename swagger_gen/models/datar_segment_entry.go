@@ -22,12 +22,12 @@ type DatarSegmentEntry struct {
 }
 
 // Validate validates this datar segment entry
-func (m *DatarSegmentEntry) Validate(formats strfmt.Registry) error {
+func (m *DatarSegmentEntry) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this datar segment entry based on context it is used
-func (m *DatarSegmentEntry) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *DatarSegmentEntry) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

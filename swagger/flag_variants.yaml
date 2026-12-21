@@ -16,11 +16,11 @@ get:
       schema:
         type: array
         items:
-          $ref: "#/definitions/variant"
+          $ref: "./index.yaml#/definitions/variant"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 post:
   tags:
     - variant
@@ -38,13 +38,13 @@ post:
       description: create a variant
       required: true
       schema:
-        $ref: "#/definitions/createVariantRequest"
+        $ref: "./index.yaml#/definitions/createVariantRequest"
   responses:
     200:
       description: variant just created
       schema:
-        $ref: "#/definitions/variant"
+        $ref: "./index.yaml#/definitions/variant"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

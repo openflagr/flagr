@@ -26,11 +26,9 @@ func NewFindConstraints(ctx *middleware.Context, handler FindConstraintsHandler)
 	return &FindConstraints{Context: ctx, Handler: handler}
 }
 
-/*
-	FindConstraints swagger:route GET /flags/{flagID}/segments/{segmentID}/constraints constraint findConstraints
-
-FindConstraints find constraints API
-*/
+// FindConstraints swagger:route GET /flags/{flagID}/segments/{segmentID}/constraints constraint findConstraints
+//
+// FindConstraints find constraints API
 type FindConstraints struct {
 	Context *middleware.Context
 	Handler FindConstraintsHandler

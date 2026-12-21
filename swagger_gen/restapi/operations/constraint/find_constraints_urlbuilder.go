@@ -46,14 +46,14 @@ func (o *FindConstraintsURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on FindConstraintsURL")
+		return nil, errors.New("flagID is required on FindConstraintsURL")
 	}
 
 	segmentID := conv.FormatInteger(o.SegmentID)
 	if segmentID != "" {
 		_path = strings.ReplaceAll(_path, "{segmentID}", segmentID)
 	} else {
-		return nil, errors.New("segmentId is required on FindConstraintsURL")
+		return nil, errors.New("segmentID is required on FindConstraintsURL")
 	}
 
 	_basePath := o._basePath

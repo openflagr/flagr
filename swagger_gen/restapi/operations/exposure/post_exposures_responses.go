@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // PostExposuresOKCode is the HTTP code returned for type PostExposuresOK
 const PostExposuresOKCode int = 200
 
-/*
-PostExposuresOK exposures accepted (partial success possible)
-
-swagger:response postExposuresOK
-*/
+// PostExposuresOK exposures accepted (partial success possible)
+//
+// swagger:response postExposuresOK
 type PostExposuresOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.ExposuresResponse `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewPostExposuresOK() *PostExposuresOK {
 	return &PostExposuresOK{}
 }
 
-// WithPayload adds the payload to the post exposures o k response
+// WithPayload adds the payload to the post exposures OK response
 func (o *PostExposuresOK) WithPayload(payload *models.ExposuresResponse) *PostExposuresOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the post exposures o k response
+// SetPayload sets the payload to the post exposures OK response
 func (o *PostExposuresOK) SetPayload(payload *models.ExposuresResponse) {
 	o.Payload = payload
 }
@@ -57,16 +54,12 @@ func (o *PostExposuresOK) WriteResponse(rw http.ResponseWriter, producer runtime
 // PostExposuresBadRequestCode is the HTTP code returned for type PostExposuresBadRequest
 const PostExposuresBadRequestCode int = 400
 
-/*
-PostExposuresBadRequest invalid request
-
-swagger:response postExposuresBadRequest
-*/
+// PostExposuresBadRequest invalid request
+//
+// swagger:response postExposuresBadRequest
 type PostExposuresBadRequest struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 
@@ -99,17 +92,13 @@ func (o *PostExposuresBadRequest) WriteResponse(rw http.ResponseWriter, producer
 	}
 }
 
-/*
-PostExposuresDefault generic error response
-
-swagger:response postExposuresDefault
-*/
+// PostExposuresDefault generic error response
+//
+// swagger:response postExposuresDefault
 type PostExposuresDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

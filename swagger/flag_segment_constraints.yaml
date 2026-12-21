@@ -23,11 +23,11 @@ get:
       schema:
         type: array
         items:
-          $ref: "#/definitions/constraint"
+          $ref: "./index.yaml#/definitions/constraint"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 post:
   tags:
     - constraint
@@ -52,13 +52,13 @@ post:
       description: create a constraint
       required: true
       schema:
-        $ref: "#/definitions/createConstraintRequest"
+        $ref: "./index.yaml#/definitions/createConstraintRequest"
   responses:
     200:
       description: the constraint created
       schema:
-        $ref: "#/definitions/constraint"
+        $ref: "./index.yaml#/definitions/constraint"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

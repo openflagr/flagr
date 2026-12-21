@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/validate"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
@@ -29,17 +30,13 @@ func NewDuplicateFlagParams() DuplicateFlagParams {
 type DuplicateFlagParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*optional overrides for the new flag
-	  In: body
-	*/
+	// optional overrides for the new flag
+	// In: body
 	Body *models.DuplicateFlagRequest
-
-	/*numeric ID of the flag to duplicate
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag to duplicate
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
 }
 

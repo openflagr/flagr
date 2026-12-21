@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // FindConstraintsOKCode is the HTTP code returned for type FindConstraintsOK
 const FindConstraintsOKCode int = 200
 
-/*
-FindConstraintsOK constraints under the segment
-
-swagger:response findConstraintsOK
-*/
+// FindConstraintsOK constraints under the segment
+//
+// swagger:response findConstraintsOK
 type FindConstraintsOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []*models.Constraint `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewFindConstraintsOK() *FindConstraintsOK {
 	return &FindConstraintsOK{}
 }
 
-// WithPayload adds the payload to the find constraints o k response
+// WithPayload adds the payload to the find constraints OK response
 func (o *FindConstraintsOK) WithPayload(payload []*models.Constraint) *FindConstraintsOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the find constraints o k response
+// SetPayload sets the payload to the find constraints OK response
 func (o *FindConstraintsOK) SetPayload(payload []*models.Constraint) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *FindConstraintsOK) WriteResponse(rw http.ResponseWriter, producer runti
 	}
 }
 
-/*
-FindConstraintsDefault generic error response
-
-swagger:response findConstraintsDefault
-*/
+// FindConstraintsDefault generic error response
+//
+// swagger:response findConstraintsDefault
 type FindConstraintsDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

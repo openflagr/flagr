@@ -15,11 +15,11 @@ get:
     200:
       description: evaluation batch result
       schema:
-        $ref: "#/definitions/evaluationBatchResponse"
+        $ref: "./index.yaml#/definitions/evaluationBatchResponse"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 post:
   tags:
     - evaluation
@@ -30,13 +30,13 @@ post:
       description: evaluation batch request
       required: true
       schema:
-        $ref: "#/definitions/evaluationBatchRequest"
+        $ref: "./index.yaml#/definitions/evaluationBatchRequest"
   responses:
     200:
       description: evaluation batch result
       schema:
-        $ref: "#/definitions/evaluationBatchResponse"
+        $ref: "./index.yaml#/definitions/evaluationBatchResponse"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

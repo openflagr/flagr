@@ -26,11 +26,9 @@ func NewCreateVariant(ctx *middleware.Context, handler CreateVariantHandler) *Cr
 	return &CreateVariant{Context: ctx, Handler: handler}
 }
 
-/*
-	CreateVariant swagger:route POST /flags/{flagID}/variants variant createVariant
-
-CreateVariant create variant API
-*/
+// CreateVariant swagger:route POST /flags/{flagID}/variants variant createVariant
+//
+// CreateVariant create variant API
 type CreateVariant struct {
 	Context *middleware.Context
 	Handler CreateVariantHandler

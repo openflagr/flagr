@@ -26,11 +26,9 @@ func NewGetExportEvalCacheJSON(ctx *middleware.Context, handler GetExportEvalCac
 	return &GetExportEvalCacheJSON{Context: ctx, Handler: handler}
 }
 
-/*
-	GetExportEvalCacheJSON swagger:route GET /export/eval_cache/json export getExportEvalCacheJson
-
-Export JSON format of the eval cache dump, with optional filtering
-*/
+// GetExportEvalCacheJSON swagger:route GET /export/eval_cache/json export getExportEvalCacheJSON
+//
+// Export JSON format of the eval cache dump, with optional filtering
 type GetExportEvalCacheJSON struct {
 	Context *middleware.Context
 	Handler GetExportEvalCacheJSONHandler

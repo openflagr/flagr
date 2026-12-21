@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetFlagOKCode is the HTTP code returned for type GetFlagOK
 const GetFlagOKCode int = 200
 
-/*
-GetFlagOK returns the flag
-
-swagger:response getFlagOK
-*/
+// GetFlagOK returns the flag
+//
+// swagger:response getFlagOK
 type GetFlagOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Flag `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetFlagOK() *GetFlagOK {
 	return &GetFlagOK{}
 }
 
-// WithPayload adds the payload to the get flag o k response
+// WithPayload adds the payload to the get flag OK response
 func (o *GetFlagOK) WithPayload(payload *models.Flag) *GetFlagOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get flag o k response
+// SetPayload sets the payload to the get flag OK response
 func (o *GetFlagOK) SetPayload(payload *models.Flag) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *GetFlagOK) WriteResponse(rw http.ResponseWriter, producer runtime.Produ
 	}
 }
 
-/*
-GetFlagDefault generic error response
-
-swagger:response getFlagDefault
-*/
+// GetFlagDefault generic error response
+//
+// swagger:response getFlagDefault
 type GetFlagDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

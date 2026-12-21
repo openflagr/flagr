@@ -6,17 +6,16 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // DeleteVariantOKCode is the HTTP code returned for type DeleteVariantOK
 const DeleteVariantOKCode int = 200
 
-/*
-DeleteVariantOK deleted
-
-swagger:response deleteVariantOK
-*/
+// DeleteVariantOK deleted
+//
+// swagger:response deleteVariantOK
 type DeleteVariantOK struct {
 }
 
@@ -34,17 +33,13 @@ func (o *DeleteVariantOK) WriteResponse(rw http.ResponseWriter, producer runtime
 	rw.WriteHeader(200)
 }
 
-/*
-DeleteVariantDefault generic error response
-
-swagger:response deleteVariantDefault
-*/
+// DeleteVariantDefault generic error response
+//
+// swagger:response deleteVariantDefault
 type DeleteVariantDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

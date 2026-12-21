@@ -26,11 +26,9 @@ func NewPutFlag(ctx *middleware.Context, handler PutFlagHandler) *PutFlag {
 	return &PutFlag{Context: ctx, Handler: handler}
 }
 
-/*
-	PutFlag swagger:route PUT /flags/{flagID} flag putFlag
-
-PutFlag put flag API
-*/
+// PutFlag swagger:route PUT /flags/{flagID} flag putFlag
+//
+// PutFlag put flag API
 type PutFlag struct {
 	Context *middleware.Context
 	Handler PutFlagHandler

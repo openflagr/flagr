@@ -15,6 +15,7 @@ import (
 	"github.com/go-openapi/spec"
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/cmdutils"
+
 	"github.com/openflagr/flagr/swagger_gen/restapi/operations/constraint"
 	"github.com/openflagr/flagr/swagger_gen/restapi/operations/datar"
 	"github.com/openflagr/flagr/swagger_gen/restapi/operations/distribution"
@@ -293,8 +294,7 @@ func NewFlagrAPI(spec *loads.Document) *FlagrAPI {
 	}
 }
 
-/*FlagrAPI Flagr is a feature flagging, A/B testing and dynamic configuration microservice. The base path for all the APIs is "/api/v1".
- */
+// FlagrAPI Flagr is a feature flagging, A/B testing and dynamic configuration microservice. The base path for all the APIs is "/api/v1".
 type FlagrAPI struct {
 	spec            *loads.Document
 	context         *middleware.Context
@@ -879,7 +879,10 @@ func (o *FlagrAPI) Serve(builder middleware.Builder) http.Handler {
 	return o.context.APIHandler(builder)
 }
 
-// Init allows you to just initialize the handler cache, you can then recompose the middleware as you see fit
+// Init builds the handler cache, so you can recompose the middleware as you see fit.
+//
+// The cache holds the handlers assigned at that point, and Init builds it once: assign every handler before you call
+// Init. A handler assigned later is ignored.
 func (o *FlagrAPI) Init() {
 	if len(o.handlers) == 0 {
 		o.initHandlerCache()
@@ -896,7 +899,11 @@ func (o *FlagrAPI) RegisterProducer(mediaType string, producer runtime.Producer)
 	o.customProducers[mediaType] = producer
 }
 
-// AddMiddlewareFor adds a http middleware to existing handler
+// AddMiddlewareFor wraps the handler of one operation, given by its method and path, with the middleware from builder.
+//
+// The path is the path of the spec, without basePath. AddMiddlewareFor calls Init, which builds the handler cache from
+// the handlers assigned at that point: assign every handler before you call AddMiddlewareFor. A handler assigned later
+// is ignored.
 func (o *FlagrAPI) AddMiddlewareFor(method, path string, builder middleware.Builder) {
 	um := strings.ToUpper(method)
 	if path == "/" {

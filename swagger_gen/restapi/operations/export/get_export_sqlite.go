@@ -26,11 +26,9 @@ func NewGetExportSqlite(ctx *middleware.Context, handler GetExportSqliteHandler)
 	return &GetExportSqlite{Context: ctx, Handler: handler}
 }
 
-/*
-	GetExportSqlite swagger:route GET /export/sqlite export getExportSqlite
-
-Export sqlite3 format of the db dump, which is converted from the main database.
-*/
+// GetExportSqlite swagger:route GET /export/sqlite export getExportSqlite
+//
+// Export sqlite3 format of the db dump, which is converted from the main database.
 type GetExportSqlite struct {
 	Context *middleware.Context
 	Handler GetExportSqliteHandler

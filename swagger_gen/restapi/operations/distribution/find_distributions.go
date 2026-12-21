@@ -26,11 +26,9 @@ func NewFindDistributions(ctx *middleware.Context, handler FindDistributionsHand
 	return &FindDistributions{Context: ctx, Handler: handler}
 }
 
-/*
-	FindDistributions swagger:route GET /flags/{flagID}/segments/{segmentID}/distributions distribution findDistributions
-
-FindDistributions find distributions API
-*/
+// FindDistributions swagger:route GET /flags/{flagID}/segments/{segmentID}/distributions distribution findDistributions
+//
+// FindDistributions find distributions API
 type FindDistributions struct {
 	Context *middleware.Context
 	Handler FindDistributionsHandler

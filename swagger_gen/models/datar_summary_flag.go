@@ -64,7 +64,7 @@ func (m *DatarSummaryFlag) validateLastEvaluatedAt(formats strfmt.Registry) erro
 }
 
 // ContextValidate validates this datar summary flag based on context it is used
-func (m *DatarSummaryFlag) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *DatarSummaryFlag) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

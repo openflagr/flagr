@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetDatarFlagSummaryOKCode is the HTTP code returned for type GetDatarFlagSummaryOK
 const GetDatarFlagSummaryOKCode int = 200
 
-/*
-GetDatarFlagSummaryOK flag analytics summary
-
-swagger:response getDatarFlagSummaryOK
-*/
+// GetDatarFlagSummaryOK flag analytics summary
+//
+// swagger:response getDatarFlagSummaryOK
 type GetDatarFlagSummaryOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.DatarFlagSummaryResponse `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetDatarFlagSummaryOK() *GetDatarFlagSummaryOK {
 	return &GetDatarFlagSummaryOK{}
 }
 
-// WithPayload adds the payload to the get datar flag summary o k response
+// WithPayload adds the payload to the get datar flag summary OK response
 func (o *GetDatarFlagSummaryOK) WithPayload(payload *models.DatarFlagSummaryResponse) *GetDatarFlagSummaryOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get datar flag summary o k response
+// SetPayload sets the payload to the get datar flag summary OK response
 func (o *GetDatarFlagSummaryOK) SetPayload(payload *models.DatarFlagSummaryResponse) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *GetDatarFlagSummaryOK) WriteResponse(rw http.ResponseWriter, producer r
 	}
 }
 
-/*
-GetDatarFlagSummaryDefault generic error response
-
-swagger:response getDatarFlagSummaryDefault
-*/
+// GetDatarFlagSummaryDefault generic error response
+//
+// swagger:response getDatarFlagSummaryDefault
 type GetDatarFlagSummaryDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

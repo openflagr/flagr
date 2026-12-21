@@ -26,11 +26,9 @@ func NewGetFlagEntityTypes(ctx *middleware.Context, handler GetFlagEntityTypesHa
 	return &GetFlagEntityTypes{Context: ctx, Handler: handler}
 }
 
-/*
-	GetFlagEntityTypes swagger:route GET /flags/entity_types flag getFlagEntityTypes
-
-GetFlagEntityTypes get flag entity types API
-*/
+// GetFlagEntityTypes swagger:route GET /flags/entity_types flag getFlagEntityTypes
+//
+// GetFlagEntityTypes get flag entity types API
 type GetFlagEntityTypes struct {
 	Context *middleware.Context
 	Handler GetFlagEntityTypesHandler

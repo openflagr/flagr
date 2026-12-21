@@ -45,7 +45,7 @@ func (o *DuplicateFlagURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on DuplicateFlagURL")
+		return nil, errors.New("flagID is required on DuplicateFlagURL")
 	}
 
 	_basePath := o._basePath

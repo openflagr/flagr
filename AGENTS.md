@@ -33,7 +33,7 @@ Do not rely on `make run-ui` alone. It does not lint.
 
 ## Constraints
 
-- **Swagger:** Edit `swagger/index.yaml` and referenced files only. Run `make gen`. Never hand-edit `docs/api_docs/bundle.yaml` or `swagger_gen/`.
+- **Swagger:** Edit `swagger/index.yaml` and referenced files only. Run `make gen`. Never hand-edit `swagger_gen/` (except `configure_flagr.go`).
 - **Ports / processes:** Free `:18000` and `:8080` with `make stop-ui` (`scripts/kill-port.sh`). Never use `pkill` by process name.
 - **Docs:** Code wins when docs and code disagree. Keep cross-cutting rules in `docs/flagr_behavioral_contracts.md` and link there. Preserve `{#slug}` anchors. Update in-repo links and `docs/public/llms.txt` when moving or renaming pages.
 - **Code layout:** Use medium-sized files grouped by responsibility. Extend existing cohesive files before adding new ones.

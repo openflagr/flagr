@@ -77,7 +77,7 @@ func (m *PutSegmentRequest) validateRolloutPercent(formats strfmt.Registry) erro
 }
 
 // ContextValidate validates this put segment request based on context it is used
-func (m *PutSegmentRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *PutSegmentRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

@@ -28,27 +28,19 @@ func NewGetFlagSnapshotsParams() GetFlagSnapshotsParams {
 type GetFlagSnapshotsParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*numeric ID of the flag to get
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag to get
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
-
-	/*the number of snapshots to return
-	  In: query
-	*/
+	// the number of snapshots to return
+	// In: query
 	Limit *int64
-
-	/*return snapshots given the offset, it should usually set together with limit
-	  In: query
-	*/
+	// return snapshots given the offset, it should usually set together with limit
+	// In: query
 	Offset *int64
-
-	/*sort order
-	  In: query
-	*/
+	// sort order
+	// In: query
 	Sort *string
 }
 

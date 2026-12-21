@@ -14,7 +14,7 @@ import (
 // GetExportEvalCacheJSONURL generates an URL for the get export eval cache JSON operation
 type GetExportEvalCacheJSONURL struct {
 	Enabled      *bool
-	Ids          []int64
+	IDs          []int64
 	Keys         []string
 	Tags         []string
 	TagsOperator *string
@@ -62,7 +62,7 @@ func (o *GetExportEvalCacheJSONURL) Build() (*url.URL, error) {
 	}
 
 	var idsIR []string
-	for _, idsI := range o.Ids {
+	for _, idsI := range o.IDs {
 		idsIS := conv.FormatInteger(idsI)
 		if idsIS != "" {
 			idsIR = append(idsIR, idsIS)

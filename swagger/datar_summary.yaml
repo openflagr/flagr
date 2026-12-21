@@ -28,8 +28,8 @@ get:
     200:
       description: summary of all flag traffic
       schema:
-        $ref: "#/definitions/datarSummaryResponse"
+        $ref: "./index.yaml#/definitions/datarSummaryResponse"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

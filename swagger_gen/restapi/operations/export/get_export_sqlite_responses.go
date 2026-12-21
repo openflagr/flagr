@@ -7,22 +7,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetExportSqliteOKCode is the HTTP code returned for type GetExportSqliteOK
 const GetExportSqliteOKCode int = 200
 
-/*
-GetExportSqliteOK OK
-
-swagger:response getExportSqliteOK
-*/
+// GetExportSqliteOK OK
+//
+// swagger:response getExportSqliteOK
 type GetExportSqliteOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload io.ReadCloser `json:"body,omitempty"`
 }
 
@@ -32,13 +29,13 @@ func NewGetExportSqliteOK() *GetExportSqliteOK {
 	return &GetExportSqliteOK{}
 }
 
-// WithPayload adds the payload to the get export sqlite o k response
+// WithPayload adds the payload to the get export sqlite OK response
 func (o *GetExportSqliteOK) WithPayload(payload io.ReadCloser) *GetExportSqliteOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get export sqlite o k response
+// SetPayload sets the payload to the get export sqlite OK response
 func (o *GetExportSqliteOK) SetPayload(payload io.ReadCloser) {
 	o.Payload = payload
 }
@@ -53,17 +50,13 @@ func (o *GetExportSqliteOK) WriteResponse(rw http.ResponseWriter, producer runti
 	}
 }
 
-/*
-GetExportSqliteDefault generic error response
-
-swagger:response getExportSqliteDefault
-*/
+// GetExportSqliteDefault generic error response
+//
+// swagger:response getExportSqliteDefault
 type GetExportSqliteDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

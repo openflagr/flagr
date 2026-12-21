@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // FindVariantsOKCode is the HTTP code returned for type FindVariantsOK
 const FindVariantsOKCode int = 200
 
-/*
-FindVariantsOK variant ordered by variantID
-
-swagger:response findVariantsOK
-*/
+// FindVariantsOK variant ordered by variantID
+//
+// swagger:response findVariantsOK
 type FindVariantsOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []*models.Variant `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewFindVariantsOK() *FindVariantsOK {
 	return &FindVariantsOK{}
 }
 
-// WithPayload adds the payload to the find variants o k response
+// WithPayload adds the payload to the find variants OK response
 func (o *FindVariantsOK) WithPayload(payload []*models.Variant) *FindVariantsOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the find variants o k response
+// SetPayload sets the payload to the find variants OK response
 func (o *FindVariantsOK) SetPayload(payload []*models.Variant) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *FindVariantsOK) WriteResponse(rw http.ResponseWriter, producer runtime.
 	}
 }
 
-/*
-FindVariantsDefault generic error response
-
-swagger:response findVariantsDefault
-*/
+// FindVariantsDefault generic error response
+//
+// swagger:response findVariantsDefault
 type FindVariantsDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

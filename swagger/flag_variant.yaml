@@ -22,16 +22,16 @@ put:
       description: update a variant
       required: true
       schema:
-        $ref: "#/definitions/putVariantRequest"
+        $ref: "./index.yaml#/definitions/putVariantRequest"
   responses:
     200:
       description: variant just updated
       schema:
-        $ref: "#/definitions/variant"
+        $ref: "./index.yaml#/definitions/variant"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 delete:
   tags:
     - variant
@@ -57,4 +57,4 @@ delete:
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

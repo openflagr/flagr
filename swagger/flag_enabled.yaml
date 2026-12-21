@@ -15,13 +15,13 @@ put:
       description: set flag enabled state
       required: true
       schema:
-        $ref: "#/definitions/setFlagEnabledRequest"
+        $ref: "./index.yaml#/definitions/setFlagEnabledRequest"
   responses:
     200:
       description: returns the flag
       schema:
-        $ref: "#/definitions/flag"
+        $ref: "./index.yaml#/definitions/flag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

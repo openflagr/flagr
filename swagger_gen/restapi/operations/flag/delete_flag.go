@@ -26,11 +26,9 @@ func NewDeleteFlag(ctx *middleware.Context, handler DeleteFlagHandler) *DeleteFl
 	return &DeleteFlag{Context: ctx, Handler: handler}
 }
 
-/*
-	DeleteFlag swagger:route DELETE /flags/{flagID} flag deleteFlag
-
-DeleteFlag delete flag API
-*/
+// DeleteFlag swagger:route DELETE /flags/{flagID} flag deleteFlag
+//
+// DeleteFlag delete flag API
 type DeleteFlag struct {
 	Context *middleware.Context
 	Handler DeleteFlagHandler

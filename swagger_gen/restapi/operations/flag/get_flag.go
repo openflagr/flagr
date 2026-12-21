@@ -26,11 +26,9 @@ func NewGetFlag(ctx *middleware.Context, handler GetFlagHandler) *GetFlag {
 	return &GetFlag{Context: ctx, Handler: handler}
 }
 
-/*
-	GetFlag swagger:route GET /flags/{flagID} flag getFlag
-
-GetFlag get flag API
-*/
+// GetFlag swagger:route GET /flags/{flagID} flag getFlag
+//
+// GetFlag get flag API
 type GetFlag struct {
 	Context *middleware.Context
 	Handler GetFlagHandler

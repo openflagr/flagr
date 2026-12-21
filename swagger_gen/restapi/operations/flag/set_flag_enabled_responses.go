@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // SetFlagEnabledOKCode is the HTTP code returned for type SetFlagEnabledOK
 const SetFlagEnabledOKCode int = 200
 
-/*
-SetFlagEnabledOK returns the flag
-
-swagger:response setFlagEnabledOK
-*/
+// SetFlagEnabledOK returns the flag
+//
+// swagger:response setFlagEnabledOK
 type SetFlagEnabledOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Flag `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewSetFlagEnabledOK() *SetFlagEnabledOK {
 	return &SetFlagEnabledOK{}
 }
 
-// WithPayload adds the payload to the set flag enabled o k response
+// WithPayload adds the payload to the set flag enabled OK response
 func (o *SetFlagEnabledOK) WithPayload(payload *models.Flag) *SetFlagEnabledOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the set flag enabled o k response
+// SetPayload sets the payload to the set flag enabled OK response
 func (o *SetFlagEnabledOK) SetPayload(payload *models.Flag) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *SetFlagEnabledOK) WriteResponse(rw http.ResponseWriter, producer runtim
 	}
 }
 
-/*
-SetFlagEnabledDefault generic error response
-
-swagger:response setFlagEnabledDefault
-*/
+// SetFlagEnabledDefault generic error response
+//
+// swagger:response setFlagEnabledDefault
 type SetFlagEnabledDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

@@ -26,11 +26,9 @@ func NewPutSegment(ctx *middleware.Context, handler PutSegmentHandler) *PutSegme
 	return &PutSegment{Context: ctx, Handler: handler}
 }
 
-/*
-	PutSegment swagger:route PUT /flags/{flagID}/segments/{segmentID} segment putSegment
-
-PutSegment put segment API
-*/
+// PutSegment swagger:route PUT /flags/{flagID}/segments/{segmentID} segment putSegment
+//
+// PutSegment put segment API
 type PutSegment struct {
 	Context *middleware.Context
 	Handler PutSegmentHandler

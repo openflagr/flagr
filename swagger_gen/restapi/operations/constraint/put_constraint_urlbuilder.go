@@ -47,21 +47,21 @@ func (o *PutConstraintURL) Build() (*url.URL, error) {
 	if constraintID != "" {
 		_path = strings.ReplaceAll(_path, "{constraintID}", constraintID)
 	} else {
-		return nil, errors.New("constraintId is required on PutConstraintURL")
+		return nil, errors.New("constraintID is required on PutConstraintURL")
 	}
 
 	flagID := conv.FormatInteger(o.FlagID)
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on PutConstraintURL")
+		return nil, errors.New("flagID is required on PutConstraintURL")
 	}
 
 	segmentID := conv.FormatInteger(o.SegmentID)
 	if segmentID != "" {
 		_path = strings.ReplaceAll(_path, "{segmentID}", segmentID)
 	} else {
-		return nil, errors.New("segmentId is required on PutConstraintURL")
+		return nil, errors.New("segmentID is required on PutConstraintURL")
 	}
 
 	_basePath := o._basePath

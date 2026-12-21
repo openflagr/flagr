@@ -37,34 +37,24 @@ func NewGetExportEvalCacheJSONParams() GetExportEvalCacheJSONParams {
 type GetExportEvalCacheJSONParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*Filter by enabled status (omit to return all)
-	  In: query
-	*/
+	// Filter by enabled status (omit to return all)
+	// In: query
 	Enabled *bool
-
-	/*CSV of flag IDs to include (e.g. 1,2,3). When provided, keys/enabled/tags are ignored.
-	  In: query
-	  Collection Format: csv
-	*/
-	Ids []int64
-
-	/*CSV of flag keys to include (e.g. one,two). When provided, enabled/tags are ignored.
-	  In: query
-	  Collection Format: csv
-	*/
+	// CSV of flag IDs to include (e.g. 1,2,3). When provided, keys/enabled/tags are ignored.
+	// In: query
+	// Collection Format: csv
+	IDs []int64
+	// CSV of flag keys to include (e.g. one,two). When provided, enabled/tags are ignored.
+	// In: query
+	// Collection Format: csv
 	Keys []string
-
-	/*CSV of tag values to filter by (e.g. foo,bar)
-	  In: query
-	  Collection Format: csv
-	*/
+	// CSV of tag values to filter by (e.g. foo,bar)
+	// In: query
+	// Collection Format: csv
 	Tags []string
-
-	/*Tag matching operator: ANY (default) returns flags with any of the tags, ALL returns flags with all tags
-	  In: query
-	  Default: "ANY"
-	*/
+	// Tag matching operator: ANY (default) returns flags with any of the tags, ALL returns flags with all tags
+	// In: query
+	// Default: "ANY"
 	TagsOperator *string
 }
 
@@ -83,8 +73,8 @@ func (o *GetExportEvalCacheJSONParams) BindRequest(r *http.Request, route *middl
 		res = append(res, err)
 	}
 
-	qIds, qhkIds, _ := qs.GetOK("ids")
-	if err := o.bindIds(qIds, qhkIds, route.Formats); err != nil {
+	qIDs, qhkIDs, _ := qs.GetOK("ids")
+	if err := o.bindIDs(qIDs, qhkIDs, route.Formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -131,17 +121,17 @@ func (o *GetExportEvalCacheJSONParams) bindEnabled(rawData []string, hasKey bool
 	return nil
 }
 
-// bindIds binds and validates array parameter Ids from query.
+// bindIDs binds and validates array parameter IDs from query.
 //
 // Arrays are parsed according to CollectionFormat: "csv" (defaults to "csv" when empty).
-func (o *GetExportEvalCacheJSONParams) bindIds(rawData []string, hasKey bool, formats strfmt.Registry) error {
-	var qvIds string
+func (o *GetExportEvalCacheJSONParams) bindIDs(rawData []string, hasKey bool, formats strfmt.Registry) error {
+	var qvIDs string
 	if len(rawData) > 0 {
-		qvIds = rawData[len(rawData)-1]
+		qvIDs = rawData[len(rawData)-1]
 	}
 
 	// CollectionFormat: csv
-	idsIC := stringutils.SplitByFormat(qvIds, "csv")
+	idsIC := stringutils.SplitByFormat(qvIDs, "csv")
 	if len(idsIC) == 0 {
 		return nil
 	}
@@ -161,7 +151,7 @@ func (o *GetExportEvalCacheJSONParams) bindIds(rawData []string, hasKey bool, fo
 		idsIR = append(idsIR, idsI)
 	}
 
-	o.Ids = idsIR
+	o.IDs = idsIR
 
 	return nil
 }

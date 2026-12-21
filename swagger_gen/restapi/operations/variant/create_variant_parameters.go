@@ -13,6 +13,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/validate"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
@@ -31,18 +32,14 @@ func NewCreateVariantParams() CreateVariantParams {
 type CreateVariantParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*create a variant
-	  Required: true
-	  In: body
-	*/
+	// create a variant
+	// Required: true
+	// In: body
 	Body *models.CreateVariantRequest
-
-	/*numeric ID of the flag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
 }
 

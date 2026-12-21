@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetEvaluationOKCode is the HTTP code returned for type GetEvaluationOK
 const GetEvaluationOKCode int = 200
 
-/*
-GetEvaluationOK evaluation result
-
-swagger:response getEvaluationOK
-*/
+// GetEvaluationOK evaluation result
+//
+// swagger:response getEvaluationOK
 type GetEvaluationOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.EvalResult `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetEvaluationOK() *GetEvaluationOK {
 	return &GetEvaluationOK{}
 }
 
-// WithPayload adds the payload to the get evaluation o k response
+// WithPayload adds the payload to the get evaluation OK response
 func (o *GetEvaluationOK) WithPayload(payload *models.EvalResult) *GetEvaluationOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get evaluation o k response
+// SetPayload sets the payload to the get evaluation OK response
 func (o *GetEvaluationOK) SetPayload(payload *models.EvalResult) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *GetEvaluationOK) WriteResponse(rw http.ResponseWriter, producer runtime
 	}
 }
 
-/*
-GetEvaluationDefault generic error response
-
-swagger:response getEvaluationDefault
-*/
+// GetEvaluationDefault generic error response
+//
+// swagger:response getEvaluationDefault
 type GetEvaluationDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

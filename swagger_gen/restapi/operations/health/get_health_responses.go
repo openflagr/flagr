@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetHealthOKCode is the HTTP code returned for type GetHealthOK
 const GetHealthOKCode int = 200
 
-/*
-GetHealthOK status of health check
-
-swagger:response getHealthOK
-*/
+// GetHealthOK status of health check
+//
+// swagger:response getHealthOK
 type GetHealthOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Health `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetHealthOK() *GetHealthOK {
 	return &GetHealthOK{}
 }
 
-// WithPayload adds the payload to the get health o k response
+// WithPayload adds the payload to the get health OK response
 func (o *GetHealthOK) WithPayload(payload *models.Health) *GetHealthOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get health o k response
+// SetPayload sets the payload to the get health OK response
 func (o *GetHealthOK) SetPayload(payload *models.Health) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *GetHealthOK) WriteResponse(rw http.ResponseWriter, producer runtime.Pro
 	}
 }
 
-/*
-GetHealthDefault generic error response
-
-swagger:response getHealthDefault
-*/
+// GetHealthDefault generic error response
+//
+// swagger:response getHealthDefault
 type GetHealthDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // PutSegmentOKCode is the HTTP code returned for type PutSegmentOK
 const PutSegmentOKCode int = 200
 
-/*
-PutSegmentOK segment updated
-
-swagger:response putSegmentOK
-*/
+// PutSegmentOK segment updated
+//
+// swagger:response putSegmentOK
 type PutSegmentOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Segment `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewPutSegmentOK() *PutSegmentOK {
 	return &PutSegmentOK{}
 }
 
-// WithPayload adds the payload to the put segment o k response
+// WithPayload adds the payload to the put segment OK response
 func (o *PutSegmentOK) WithPayload(payload *models.Segment) *PutSegmentOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the put segment o k response
+// SetPayload sets the payload to the put segment OK response
 func (o *PutSegmentOK) SetPayload(payload *models.Segment) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *PutSegmentOK) WriteResponse(rw http.ResponseWriter, producer runtime.Pr
 	}
 }
 
-/*
-PutSegmentDefault generic error response
-
-swagger:response putSegmentDefault
-*/
+// PutSegmentDefault generic error response
+//
+// swagger:response putSegmentDefault
 type PutSegmentDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

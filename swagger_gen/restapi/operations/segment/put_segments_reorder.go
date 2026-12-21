@@ -26,11 +26,9 @@ func NewPutSegmentsReorder(ctx *middleware.Context, handler PutSegmentsReorderHa
 	return &PutSegmentsReorder{Context: ctx, Handler: handler}
 }
 
-/*
-	PutSegmentsReorder swagger:route PUT /flags/{flagID}/segments/reorder segment putSegmentsReorder
-
-PutSegmentsReorder put segments reorder API
-*/
+// PutSegmentsReorder swagger:route PUT /flags/{flagID}/segments/reorder segment putSegmentsReorder
+//
+// PutSegmentsReorder put segments reorder API
 type PutSegmentsReorder struct {
 	Context *middleware.Context
 	Handler PutSegmentsReorderHandler

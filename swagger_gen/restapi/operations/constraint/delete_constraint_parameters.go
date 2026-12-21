@@ -27,26 +27,20 @@ func NewDeleteConstraintParams() DeleteConstraintParams {
 type DeleteConstraintParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*numeric ID of the constraint
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the constraint
+	// Required: true
+	// Minimum: 1
+	// In: path
 	ConstraintID int64
-
-	/*numeric ID of the flag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
-
-	/*numeric ID of the segment
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the segment
+	// Required: true
+	// Minimum: 1
+	// In: path
 	SegmentID int64
 }
 

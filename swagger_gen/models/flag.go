@@ -38,7 +38,7 @@ type Flag struct {
 	// it will override the entityType in the evaluation logs if it's not empty
 	EntityType string `json:"entityType,omitempty"`
 
-	// id
+	// ID
 	// Read Only: true
 	// Minimum: 1
 	ID int64 `json:"id,omitempty"`
@@ -174,8 +174,8 @@ func (m *Flag) validateSegments(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Segments); i++ {
-		if typeutils.IsZero(m.Segments[i]) { // not required
-			continue
+		if m.Segments[i] == nil {
+			return validate.Required("segments"+"."+strconv.Itoa(i), "body", m.Segments[i])
 		}
 
 		if m.Segments[i] != nil {
@@ -204,8 +204,8 @@ func (m *Flag) validateTags(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Tags); i++ {
-		if typeutils.IsZero(m.Tags[i]) { // not required
-			continue
+		if m.Tags[i] == nil {
+			return validate.Required("tags"+"."+strconv.Itoa(i), "body", m.Tags[i])
 		}
 
 		if m.Tags[i] != nil {
@@ -246,8 +246,8 @@ func (m *Flag) validateVariants(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Variants); i++ {
-		if typeutils.IsZero(m.Variants[i]) { // not required
-			continue
+		if m.Variants[i] == nil {
+			return validate.Required("variants"+"."+strconv.Itoa(i), "body", m.Variants[i])
 		}
 
 		if m.Variants[i] != nil {
@@ -312,7 +312,7 @@ func (m *Flag) contextValidateSegments(ctx context.Context, formats strfmt.Regis
 		if m.Segments[i] != nil {
 
 			if typeutils.IsZero(m.Segments[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Segments[i].ContextValidate(ctx, formats); err != nil {
@@ -341,7 +341,7 @@ func (m *Flag) contextValidateTags(ctx context.Context, formats strfmt.Registry)
 		if m.Tags[i] != nil {
 
 			if typeutils.IsZero(m.Tags[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Tags[i].ContextValidate(ctx, formats); err != nil {
@@ -370,7 +370,7 @@ func (m *Flag) contextValidateVariants(ctx context.Context, formats strfmt.Regis
 		if m.Variants[i] != nil {
 
 			if typeutils.IsZero(m.Variants[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Variants[i].ContextValidate(ctx, formats); err != nil {

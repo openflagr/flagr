@@ -17,7 +17,7 @@ import (
 // swagger:model distribution
 type Distribution struct {
 
-	// id
+	// ID
 	// Read Only: true
 	// Minimum: 1
 	ID int64 `json:"id,omitempty"`

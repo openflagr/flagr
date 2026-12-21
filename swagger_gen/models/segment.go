@@ -30,7 +30,7 @@ type Segment struct {
 	// distributions
 	Distributions []*Distribution `json:"distributions"`
 
-	// id
+	// ID
 	// Read Only: true
 	// Minimum: 1
 	ID int64 `json:"id,omitempty"`
@@ -87,8 +87,8 @@ func (m *Segment) validateConstraints(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Constraints); i++ {
-		if typeutils.IsZero(m.Constraints[i]) { // not required
-			continue
+		if m.Constraints[i] == nil {
+			return validate.Required("constraints"+"."+strconv.Itoa(i), "body", m.Constraints[i])
 		}
 
 		if m.Constraints[i] != nil {
@@ -130,8 +130,8 @@ func (m *Segment) validateDistributions(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Distributions); i++ {
-		if typeutils.IsZero(m.Distributions[i]) { // not required
-			continue
+		if m.Distributions[i] == nil {
+			return validate.Required("distributions"+"."+strconv.Itoa(i), "body", m.Distributions[i])
 		}
 
 		if m.Distributions[i] != nil {
@@ -225,7 +225,7 @@ func (m *Segment) contextValidateConstraints(ctx context.Context, formats strfmt
 		if m.Constraints[i] != nil {
 
 			if typeutils.IsZero(m.Constraints[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Constraints[i].ContextValidate(ctx, formats); err != nil {
@@ -254,7 +254,7 @@ func (m *Segment) contextValidateDistributions(ctx context.Context, formats strf
 		if m.Distributions[i] != nil {
 
 			if typeutils.IsZero(m.Distributions[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Distributions[i].ContextValidate(ctx, formats); err != nil {

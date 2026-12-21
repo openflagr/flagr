@@ -45,7 +45,7 @@ func (o *RestoreFlagURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on RestoreFlagURL")
+		return nil, errors.New("flagID is required on RestoreFlagURL")
 	}
 
 	_basePath := o._basePath

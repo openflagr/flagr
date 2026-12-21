@@ -87,7 +87,7 @@ func (m *Exposure) validateTimestamp(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this exposure based on context it is used
-func (m *Exposure) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *Exposure) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

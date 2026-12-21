@@ -15,11 +15,11 @@ put:
       description: reorder segments
       required: true
       schema:
-        $ref: "#/definitions/putSegmentReorderRequest"
+        $ref: "./index.yaml#/definitions/putSegmentReorderRequest"
   responses:
     200:
       description: segments reordered
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

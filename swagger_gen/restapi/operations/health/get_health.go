@@ -26,11 +26,9 @@ func NewGetHealth(ctx *middleware.Context, handler GetHealthHandler) *GetHealth 
 	return &GetHealth{Context: ctx, Handler: handler}
 }
 
-/*
-	GetHealth swagger:route GET /health health getHealth
-
-Check if Flagr is healthy
-*/
+// GetHealth swagger:route GET /health health getHealth
+//
+// Check if Flagr is healthy
 type GetHealth struct {
 	Context *middleware.Context
 	Handler GetHealthHandler

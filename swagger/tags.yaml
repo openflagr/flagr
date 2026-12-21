@@ -23,8 +23,8 @@ get:
       schema:
         type: array
         items:
-          $ref: "#/definitions/tag"
+          $ref: "./index.yaml#/definitions/tag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
