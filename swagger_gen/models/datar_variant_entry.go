@@ -22,12 +22,12 @@ type DatarVariantEntry struct {
 }
 
 // Validate validates this datar variant entry
-func (m *DatarVariantEntry) Validate(formats strfmt.Registry) error {
+func (m *DatarVariantEntry) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this datar variant entry based on context it is used
-func (m *DatarVariantEntry) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *DatarVariantEntry) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

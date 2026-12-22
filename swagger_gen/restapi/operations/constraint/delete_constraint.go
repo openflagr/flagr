@@ -26,11 +26,9 @@ func NewDeleteConstraint(ctx *middleware.Context, handler DeleteConstraintHandle
 	return &DeleteConstraint{Context: ctx, Handler: handler}
 }
 
-/*
-	DeleteConstraint swagger:route DELETE /flags/{flagID}/segments/{segmentID}/constraints/{constraintID} constraint deleteConstraint
-
-DeleteConstraint delete constraint API
-*/
+// DeleteConstraint swagger:route DELETE /flags/{flagID}/segments/{segmentID}/constraints/{constraintID} constraint deleteConstraint
+//
+// DeleteConstraint delete constraint API
 type DeleteConstraint struct {
 	Context *middleware.Context
 	Handler DeleteConstraintHandler

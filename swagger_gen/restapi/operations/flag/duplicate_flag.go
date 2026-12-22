@@ -26,11 +26,9 @@ func NewDuplicateFlag(ctx *middleware.Context, handler DuplicateFlagHandler) *Du
 	return &DuplicateFlag{Context: ctx, Handler: handler}
 }
 
-/*
-	DuplicateFlag swagger:route POST /flags/{flagID}/duplicate flag duplicateFlag
-
-DuplicateFlag duplicate flag API
-*/
+// DuplicateFlag swagger:route POST /flags/{flagID}/duplicate flag duplicateFlag
+//
+// DuplicateFlag duplicate flag API
 type DuplicateFlag struct {
 	Context *middleware.Context
 	Handler DuplicateFlagHandler

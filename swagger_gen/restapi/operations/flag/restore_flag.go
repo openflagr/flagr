@@ -26,11 +26,9 @@ func NewRestoreFlag(ctx *middleware.Context, handler RestoreFlagHandler) *Restor
 	return &RestoreFlag{Context: ctx, Handler: handler}
 }
 
-/*
-	RestoreFlag swagger:route PUT /flags/{flagID}/restore flag restoreFlag
-
-RestoreFlag restore flag API
-*/
+// RestoreFlag swagger:route PUT /flags/{flagID}/restore flag restoreFlag
+//
+// RestoreFlag restore flag API
 type RestoreFlag struct {
 	Context *middleware.Context
 	Handler RestoreFlagHandler

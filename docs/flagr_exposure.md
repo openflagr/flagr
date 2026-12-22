@@ -41,6 +41,7 @@ Integration test: `TestIntegration_Exposures` ([`integration_tests/README.md`](h
 
 - HTTP `200`: returns `loggedCount`, `message`, and optional per-row `errors[]` (`index`, `message`). Valid rows in a batch still succeed when another row fails validation.
 - HTTP `400`: empty body or batch size over `FLAGR_EXPOSURE_BATCH_SIZE`.
+- HTTP `422`: request body fails schema validation, for example a `null` entry in `exposures[]`. The whole batch is rejected and no row is logged.
 
 Example partial-success HTTP `200` response:
 

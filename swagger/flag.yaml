@@ -14,11 +14,11 @@ get:
     200:
       description: returns the flag
       schema:
-        $ref: "#/definitions/flag"
+        $ref: "./index.yaml#/definitions/flag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 delete:
   tags:
     - flag
@@ -37,7 +37,7 @@ delete:
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 put:
   tags:
     - flag
@@ -55,13 +55,13 @@ put:
       description: update a flag
       required: true
       schema:
-        $ref: "#/definitions/putFlagRequest"
+        $ref: "./index.yaml#/definitions/putFlagRequest"
   responses:
     200:
       description: returns the flag
       schema:
-        $ref: "#/definitions/flag"
+        $ref: "./index.yaml#/definitions/flag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

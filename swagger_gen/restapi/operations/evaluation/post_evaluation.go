@@ -26,11 +26,9 @@ func NewPostEvaluation(ctx *middleware.Context, handler PostEvaluationHandler) *
 	return &PostEvaluation{Context: ctx, Handler: handler}
 }
 
-/*
-	PostEvaluation swagger:route POST /evaluation evaluation postEvaluation
-
-PostEvaluation post evaluation API
-*/
+// PostEvaluation swagger:route POST /evaluation evaluation postEvaluation
+//
+// PostEvaluation post evaluation API
 type PostEvaluation struct {
 	Context *middleware.Context
 	Handler PostEvaluationHandler

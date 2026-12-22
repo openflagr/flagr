@@ -13,6 +13,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/validate"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
@@ -31,18 +32,14 @@ func NewSetFlagEnabledParams() SetFlagEnabledParams {
 type SetFlagEnabledParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*set flag enabled state
-	  Required: true
-	  In: body
-	*/
+	// set flag enabled state
+	// Required: true
+	// In: body
 	Body *models.SetFlagEnabledRequest
-
-	/*numeric ID of the flag to get
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag to get
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
 }
 

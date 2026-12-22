@@ -7,15 +7,16 @@ import (
 	"log"
 	"os"
 
-	flags "github.com/jessevdk/go-flags"
-
 	"github.com/go-openapi/loads"
+
 	"github.com/openflagr/flagr/swagger_gen/restapi"
 	"github.com/openflagr/flagr/swagger_gen/restapi/operations"
+
+	flags "github.com/jessevdk/go-flags"
 )
 
 func main() {
-	swaggerSpec, err := loads.Embedded(restapi.SwaggerJSON, restapi.FlatSwaggerJSON)
+	swaggerSpec, err := loads.Analyzed(restapi.SwaggerJSON, "")
 	if err != nil {
 		log.Fatalln(err)
 	}

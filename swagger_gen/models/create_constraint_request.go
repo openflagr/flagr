@@ -95,7 +95,7 @@ func (m *CreateConstraintRequest) validateValue(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this create constraint request based on context it is used
-func (m *CreateConstraintRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *CreateConstraintRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

@@ -26,11 +26,9 @@ func NewPostEvaluationBatch(ctx *middleware.Context, handler PostEvaluationBatch
 	return &PostEvaluationBatch{Context: ctx, Handler: handler}
 }
 
-/*
-	PostEvaluationBatch swagger:route POST /evaluation/batch evaluation postEvaluationBatch
-
-PostEvaluationBatch post evaluation batch API
-*/
+// PostEvaluationBatch swagger:route POST /evaluation/batch evaluation postEvaluationBatch
+//
+// PostEvaluationBatch post evaluation batch API
 type PostEvaluationBatch struct {
 	Context *middleware.Context
 	Handler PostEvaluationBatchHandler

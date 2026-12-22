@@ -6,17 +6,16 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // DeleteConstraintOKCode is the HTTP code returned for type DeleteConstraintOK
 const DeleteConstraintOKCode int = 200
 
-/*
-DeleteConstraintOK deleted
-
-swagger:response deleteConstraintOK
-*/
+// DeleteConstraintOK deleted
+//
+// swagger:response deleteConstraintOK
 type DeleteConstraintOK struct {
 }
 
@@ -34,17 +33,13 @@ func (o *DeleteConstraintOK) WriteResponse(rw http.ResponseWriter, producer runt
 	rw.WriteHeader(200)
 }
 
-/*
-DeleteConstraintDefault generic error response
-
-swagger:response deleteConstraintDefault
-*/
+// DeleteConstraintDefault generic error response
+//
+// swagger:response deleteConstraintDefault
 type DeleteConstraintDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

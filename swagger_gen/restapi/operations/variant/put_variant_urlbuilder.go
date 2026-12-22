@@ -46,14 +46,14 @@ func (o *PutVariantURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on PutVariantURL")
+		return nil, errors.New("flagID is required on PutVariantURL")
 	}
 
 	variantID := conv.FormatInteger(o.VariantID)
 	if variantID != "" {
 		_path = strings.ReplaceAll(_path, "{variantID}", variantID)
 	} else {
-		return nil, errors.New("variantId is required on PutVariantURL")
+		return nil, errors.New("variantID is required on PutVariantURL")
 	}
 
 	_basePath := o._basePath

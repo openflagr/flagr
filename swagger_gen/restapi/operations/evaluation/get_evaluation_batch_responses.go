@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetEvaluationBatchOKCode is the HTTP code returned for type GetEvaluationBatchOK
 const GetEvaluationBatchOKCode int = 200
 
-/*
-GetEvaluationBatchOK evaluation batch result
-
-swagger:response getEvaluationBatchOK
-*/
+// GetEvaluationBatchOK evaluation batch result
+//
+// swagger:response getEvaluationBatchOK
 type GetEvaluationBatchOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.EvaluationBatchResponse `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetEvaluationBatchOK() *GetEvaluationBatchOK {
 	return &GetEvaluationBatchOK{}
 }
 
-// WithPayload adds the payload to the get evaluation batch o k response
+// WithPayload adds the payload to the get evaluation batch OK response
 func (o *GetEvaluationBatchOK) WithPayload(payload *models.EvaluationBatchResponse) *GetEvaluationBatchOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get evaluation batch o k response
+// SetPayload sets the payload to the get evaluation batch OK response
 func (o *GetEvaluationBatchOK) SetPayload(payload *models.EvaluationBatchResponse) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *GetEvaluationBatchOK) WriteResponse(rw http.ResponseWriter, producer ru
 	}
 }
 
-/*
-GetEvaluationBatchDefault generic error response
-
-swagger:response getEvaluationBatchDefault
-*/
+// GetEvaluationBatchDefault generic error response
+//
+// swagger:response getEvaluationBatchDefault
 type GetEvaluationBatchDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

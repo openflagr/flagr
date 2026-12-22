@@ -42,6 +42,7 @@ type EvaluationBatchRequest struct {
 
 	// determine how flagTags is used to filter flags to be evaluated. OR extends the evaluation to those which contains at least one of the provided flagTags or AND limit the evaluation to those which contains all the flagTags.
 	// Enum: ["ANY","ALL"]
+	// Default: "ANY"
 	FlagTagsOperator *string `json:"flagTagsOperator,omitempty"`
 }
 
@@ -88,8 +89,8 @@ func (m *EvaluationBatchRequest) validateEntities(formats strfmt.Registry) error
 	}
 
 	for i := 0; i < len(m.Entities); i++ {
-		if typeutils.IsZero(m.Entities[i]) { // not required
-			continue
+		if m.Entities[i] == nil {
+			return validate.Required("entities"+"."+strconv.Itoa(i), "body", m.Entities[i])
 		}
 
 		if m.Entities[i] != nil {
@@ -241,7 +242,7 @@ func (m *EvaluationBatchRequest) contextValidateEntities(ctx context.Context, fo
 		if m.Entities[i] != nil {
 
 			if typeutils.IsZero(m.Entities[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Entities[i].ContextValidate(ctx, formats); err != nil {

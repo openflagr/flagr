@@ -27,20 +27,14 @@ func NewFindAllTagsParams() FindAllTagsParams {
 type FindAllTagsParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*the numbers of tags to return
-	  In: query
-	*/
+	// the numbers of tags to return
+	// In: query
 	Limit *int64
-
-	/*return tags given the offset, it should usually set together with limit
-	  In: query
-	*/
+	// return tags given the offset, it should usually set together with limit
+	// In: query
 	Offset *int64
-
-	/*return tags partially matching given value
-	  In: query
-	*/
+	// return tags partially matching given value
+	// In: query
 	ValueLike *string
 }
 

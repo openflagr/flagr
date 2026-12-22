@@ -26,11 +26,9 @@ func NewPutConstraint(ctx *middleware.Context, handler PutConstraintHandler) *Pu
 	return &PutConstraint{Context: ctx, Handler: handler}
 }
 
-/*
-	PutConstraint swagger:route PUT /flags/{flagID}/segments/{segmentID}/constraints/{constraintID} constraint putConstraint
-
-PutConstraint put constraint API
-*/
+// PutConstraint swagger:route PUT /flags/{flagID}/segments/{segmentID}/constraints/{constraintID} constraint putConstraint
+//
+// PutConstraint put constraint API
 type PutConstraint struct {
 	Context *middleware.Context
 	Handler PutConstraintHandler

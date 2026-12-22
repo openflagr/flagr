@@ -22,16 +22,16 @@ put:
       description: update a segment
       required: true
       schema:
-        $ref: "#/definitions/putSegmentRequest"
+        $ref: "./index.yaml#/definitions/putSegmentRequest"
   responses:
     200:
       description: segment updated
       schema:
-        $ref: "#/definitions/segment"
+        $ref: "./index.yaml#/definitions/segment"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 delete:
   tags:
     - segment
@@ -57,4 +57,4 @@ delete:
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

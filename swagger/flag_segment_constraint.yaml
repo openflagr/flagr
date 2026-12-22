@@ -29,16 +29,16 @@ put:
       description: create a constraint
       required: true
       schema:
-        $ref: "#/definitions/createConstraintRequest"
+        $ref: "./index.yaml#/definitions/createConstraintRequest"
   responses:
     200:
       description: constraint just updated
       schema:
-        $ref: "#/definitions/constraint"
+        $ref: "./index.yaml#/definitions/constraint"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 delete:
   tags:
     - constraint
@@ -71,4 +71,4 @@ delete:
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

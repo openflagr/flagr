@@ -50,7 +50,7 @@ help:
 	@echo ""
 	@echo "Setup"
 	@echo "  make deps              Go tools (swagger, golangci-lint)"
-	@echo "  make gen               OpenAPI bundle + swagger_gen + cmd stub"
+	@echo "  make gen               Regenerate swagger_gen + swagger.json + cmd stub"
 	@echo ""
 	@echo "Build"
 	@echo "  make build             Go server → ./$(FLAGR_BIN)"
@@ -94,10 +94,10 @@ help:
 .PHONY: deps gen vendor
 
 deps:
-	@CGO_ENABLED=0 go install github.com/go-swagger/go-swagger/cmd/swagger@v0.34.1
+	@CGO_ENABLED=0 go install github.com/go-swagger/go-swagger/cmd/swagger@v0.38.0
 	@CGO_ENABLED=0 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
-gen: api_docs swagger
+gen: swagger
 
 .PHONY: vendor
 vendor:
@@ -159,13 +159,18 @@ docs-sync-snippets:
 	@mkdir -p $(DOCS_DIR)/snippets
 	@cp $(CURDIR)/pkg/config/env.go $(DOCS_DIR)/snippets/env.go
 
-serve-docs: docs-sync-snippets
+# Stage the generated OpenAPI spec next to docs/api_docs/index.html for local ReDoc preview (git-ignored).
+.PHONY: docs-sync-api-spec
+docs-sync-api-spec:
+	@cp $(CURDIR)/swagger_gen/restapi/swagger.json $(DOCS_DIR)/api_docs/swagger.json
+
+serve-docs: docs-sync-snippets docs-sync-api-spec
 	@cd $(DOCS_DIR) && npm ci && npm run docs:dev -- --port 8081 --host 127.0.0.1
 
 build-docs: docs-sync-snippets
 	@cd $(DOCS_DIR) && npm ci && npm run docs:build
 	@mkdir -p $(DOCS_DIR)/.vitepress/dist/api_docs
-	@cp $(DOCS_DIR)/api_docs/bundle.yaml $(DOCS_DIR)/api_docs/index.html $(DOCS_DIR)/.vitepress/dist/api_docs/
+	@cp swagger_gen/restapi/swagger.json $(DOCS_DIR)/api_docs/index.html $(DOCS_DIR)/.vitepress/dist/api_docs/
 	@# Append api_docs to sitemap (copied post-build, not in VitePress page graph)
 	@$(PYTHON) -c "from pathlib import Path; p=Path('$(DOCS_DIR)/.vitepress/dist/sitemap.xml'); t=p.read_text(); u='https://openflagr.github.io/flagr/api_docs/';\
 	(t:=t.replace('</urlset>', f'<url><loc>{u}</loc></url></urlset>')) if u not in t else None; p.write_text(t)"
@@ -222,7 +227,7 @@ swagger: verify_swagger
 	@cp $(CURDIR)/swagger_gen/restapi/configure_flagr.go $(SWAGGER_CONFIG_BAK) 2>/dev/null || :
 	@rm -rf $(CURDIR)/swagger_gen
 	@mkdir $(CURDIR)/swagger_gen
-	@$(call with_gobin,swagger generate server -t ./swagger_gen -f $(CURDIR)/docs/api_docs/bundle.yaml)
+	@$(call with_gobin,swagger generate server -t ./swagger_gen -f $(CURDIR)/swagger/index.yaml)
 	@cp $(SWAGGER_CONFIG_BAK) $(CURDIR)/swagger_gen/restapi/configure_flagr.go 2>/dev/null || :
 	@rm -f $(SWAGGER_CONFIG_BAK)
 	@mkdir -p $(CURDIR)/cmd/flagr-server
@@ -242,10 +247,6 @@ all: deps gen build build-ui run
 # Private
 # ------------------------------------------------------------------------------
 
-api_docs:
-	@echo "Installing swagger-merger" && npm install swagger-merger -g
-	@swagger-merger -i $(CURDIR)/swagger/index.yaml -o $(CURDIR)/docs/api_docs/bundle.yaml
-
 verifiers: verify_fmt verify_lint verify_swagger
 
 verify_fmt:
@@ -263,4 +264,4 @@ verify_lint:
 
 verify_swagger:
 	@echo "Running $@"
-	@$(call with_gobin,swagger validate $(CURDIR)/docs/api_docs/bundle.yaml)
+	@$(call with_gobin,tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; swagger flatten --quiet --format=json -o "$$tmp" $(CURDIR)/swagger/index.yaml && swagger validate "$$tmp")

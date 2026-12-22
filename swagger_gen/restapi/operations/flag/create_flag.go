@@ -26,11 +26,9 @@ func NewCreateFlag(ctx *middleware.Context, handler CreateFlagHandler) *CreateFl
 	return &CreateFlag{Context: ctx, Handler: handler}
 }
 
-/*
-	CreateFlag swagger:route POST /flags flag createFlag
-
-CreateFlag create flag API
-*/
+// CreateFlag swagger:route POST /flags flag createFlag
+//
+// CreateFlag create flag API
 type CreateFlag struct {
 	Context *middleware.Context
 	Handler CreateFlagHandler

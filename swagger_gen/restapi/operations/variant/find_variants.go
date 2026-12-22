@@ -26,11 +26,9 @@ func NewFindVariants(ctx *middleware.Context, handler FindVariantsHandler) *Find
 	return &FindVariants{Context: ctx, Handler: handler}
 }
 
-/*
-	FindVariants swagger:route GET /flags/{flagID}/variants variant findVariants
-
-FindVariants find variants API
-*/
+// FindVariants swagger:route GET /flags/{flagID}/variants variant findVariants
+//
+// FindVariants find variants API
 type FindVariants struct {
 	Context *middleware.Context
 	Handler FindVariantsHandler

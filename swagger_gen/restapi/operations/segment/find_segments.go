@@ -26,11 +26,9 @@ func NewFindSegments(ctx *middleware.Context, handler FindSegmentsHandler) *Find
 	return &FindSegments{Context: ctx, Handler: handler}
 }
 
-/*
-	FindSegments swagger:route GET /flags/{flagID}/segments segment findSegments
-
-FindSegments find segments API
-*/
+// FindSegments swagger:route GET /flags/{flagID}/segments segment findSegments
+//
+// FindSegments find segments API
 type FindSegments struct {
 	Context *middleware.Context
 	Handler FindSegmentsHandler

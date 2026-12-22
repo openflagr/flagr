@@ -49,7 +49,7 @@ func (o *GetDatarFlagSummaryURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on GetDatarFlagSummaryURL")
+		return nil, errors.New("flagID is required on GetDatarFlagSummaryURL")
 	}
 
 	_basePath := o._basePath

@@ -6,17 +6,16 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // PutSegmentsReorderOKCode is the HTTP code returned for type PutSegmentsReorderOK
 const PutSegmentsReorderOKCode int = 200
 
-/*
-PutSegmentsReorderOK segments reordered
-
-swagger:response putSegmentsReorderOK
-*/
+// PutSegmentsReorderOK segments reordered
+//
+// swagger:response putSegmentsReorderOK
 type PutSegmentsReorderOK struct {
 }
 
@@ -34,17 +33,13 @@ func (o *PutSegmentsReorderOK) WriteResponse(rw http.ResponseWriter, producer ru
 	rw.WriteHeader(200)
 }
 
-/*
-PutSegmentsReorderDefault generic error response
-
-swagger:response putSegmentsReorderDefault
-*/
+// PutSegmentsReorderDefault generic error response
+//
+// swagger:response putSegmentsReorderDefault
 type PutSegmentsReorderDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

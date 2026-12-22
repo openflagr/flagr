@@ -26,11 +26,9 @@ func NewPutDistributions(ctx *middleware.Context, handler PutDistributionsHandle
 	return &PutDistributions{Context: ctx, Handler: handler}
 }
 
-/*
-	PutDistributions swagger:route PUT /flags/{flagID}/segments/{segmentID}/distributions distribution putDistributions
-
-replace the distribution with the new setting
-*/
+// PutDistributions swagger:route PUT /flags/{flagID}/segments/{segmentID}/distributions distribution putDistributions
+//
+// replace the distribution with the new setting
 type PutDistributions struct {
 	Context *middleware.Context
 	Handler PutDistributionsHandler

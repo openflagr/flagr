@@ -20,7 +20,7 @@ type Variant struct {
 	// attachment
 	Attachment any `json:"attachment,omitempty"`
 
-	// id
+	// ID
 	// Read Only: true
 	// Minimum: 1
 	ID int64 `json:"id,omitempty"`

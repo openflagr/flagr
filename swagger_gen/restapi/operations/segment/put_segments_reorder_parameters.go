@@ -13,6 +13,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/validate"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
@@ -31,18 +32,14 @@ func NewPutSegmentsReorderParams() PutSegmentsReorderParams {
 type PutSegmentsReorderParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*reorder segments
-	  Required: true
-	  In: body
-	*/
+	// reorder segments
+	// Required: true
+	// In: body
 	Body *models.PutSegmentReorderRequest
-
-	/*numeric ID of the flag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
 }
 

@@ -26,11 +26,9 @@ func NewCreateConstraint(ctx *middleware.Context, handler CreateConstraintHandle
 	return &CreateConstraint{Context: ctx, Handler: handler}
 }
 
-/*
-	CreateConstraint swagger:route POST /flags/{flagID}/segments/{segmentID}/constraints constraint createConstraint
-
-CreateConstraint create constraint API
-*/
+// CreateConstraint swagger:route POST /flags/{flagID}/segments/{segmentID}/constraints constraint createConstraint
+//
+// CreateConstraint create constraint API
 type CreateConstraint struct {
 	Context *middleware.Context
 	Handler CreateConstraintHandler

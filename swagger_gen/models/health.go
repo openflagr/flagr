@@ -22,12 +22,12 @@ type Health struct {
 }
 
 // Validate validates this health
-func (m *Health) Validate(formats strfmt.Registry) error {
+func (m *Health) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this health based on context it is used
-func (m *Health) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *Health) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

@@ -61,7 +61,7 @@ func (m *PutSegmentReorderRequest) validateSegmentIDs(formats strfmt.Registry) e
 }
 
 // ContextValidate validates this put segment reorder request based on context it is used
-func (m *PutSegmentReorderRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *PutSegmentReorderRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

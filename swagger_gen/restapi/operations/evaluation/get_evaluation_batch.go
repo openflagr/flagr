@@ -26,11 +26,9 @@ func NewGetEvaluationBatch(ctx *middleware.Context, handler GetEvaluationBatchHa
 	return &GetEvaluationBatch{Context: ctx, Handler: handler}
 }
 
-/*
-	GetEvaluationBatch swagger:route GET /evaluation/batch evaluation getEvaluationBatch
-
-GetEvaluationBatch get evaluation batch API
-*/
+// GetEvaluationBatch swagger:route GET /evaluation/batch evaluation getEvaluationBatch
+//
+// GetEvaluationBatch get evaluation batch API
 type GetEvaluationBatch struct {
 	Context *middleware.Context
 	Handler GetEvaluationBatchHandler

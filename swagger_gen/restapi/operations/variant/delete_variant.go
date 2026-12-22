@@ -26,11 +26,9 @@ func NewDeleteVariant(ctx *middleware.Context, handler DeleteVariantHandler) *De
 	return &DeleteVariant{Context: ctx, Handler: handler}
 }
 
-/*
-	DeleteVariant swagger:route DELETE /flags/{flagID}/variants/{variantID} variant deleteVariant
-
-DeleteVariant delete variant API
-*/
+// DeleteVariant swagger:route DELETE /flags/{flagID}/variants/{variantID} variant deleteVariant
+//
+// DeleteVariant delete variant API
 type DeleteVariant struct {
 	Context *middleware.Context
 	Handler DeleteVariantHandler

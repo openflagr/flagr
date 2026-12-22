@@ -28,21 +28,15 @@ func NewGetDatarFlagSummaryParams() GetDatarFlagSummaryParams {
 type GetDatarFlagSummaryParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*Flag ID
-	  Required: true
-	  In: path
-	*/
+	// Flag ID
+	// Required: true
+	// In: path
 	FlagID int64
-
-	/*Start time (RFC 3339, default 7 days ago)
-	  In: query
-	*/
+	// Start time (RFC 3339, default 7 days ago)
+	// In: query
 	From *strfmt.DateTime
-
-	/*End time (RFC 3339, default now)
-	  In: query
-	*/
+	// End time (RFC 3339, default now)
+	// In: query
 	To *strfmt.DateTime
 }
 

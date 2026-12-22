@@ -26,11 +26,9 @@ func NewCreateSegment(ctx *middleware.Context, handler CreateSegmentHandler) *Cr
 	return &CreateSegment{Context: ctx, Handler: handler}
 }
 
-/*
-	CreateSegment swagger:route POST /flags/{flagID}/segments segment createSegment
-
-CreateSegment create segment API
-*/
+// CreateSegment swagger:route POST /flags/{flagID}/segments segment createSegment
+//
+// CreateSegment create segment API
 type CreateSegment struct {
 	Context *middleware.Context
 	Handler CreateSegmentHandler

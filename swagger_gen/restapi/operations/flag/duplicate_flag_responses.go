@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // DuplicateFlagOKCode is the HTTP code returned for type DuplicateFlagOK
 const DuplicateFlagOKCode int = 200
 
-/*
-DuplicateFlagOK returns the duplicated flag with preloaded segments, variants, and tags
-
-swagger:response duplicateFlagOK
-*/
+// DuplicateFlagOK returns the duplicated flag with preloaded segments, variants, and tags
+//
+// swagger:response duplicateFlagOK
 type DuplicateFlagOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Flag `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewDuplicateFlagOK() *DuplicateFlagOK {
 	return &DuplicateFlagOK{}
 }
 
-// WithPayload adds the payload to the duplicate flag o k response
+// WithPayload adds the payload to the duplicate flag OK response
 func (o *DuplicateFlagOK) WithPayload(payload *models.Flag) *DuplicateFlagOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the duplicate flag o k response
+// SetPayload sets the payload to the duplicate flag OK response
 func (o *DuplicateFlagOK) SetPayload(payload *models.Flag) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *DuplicateFlagOK) WriteResponse(rw http.ResponseWriter, producer runtime
 	}
 }
 
-/*
-DuplicateFlagDefault generic error response
-
-swagger:response duplicateFlagDefault
-*/
+// DuplicateFlagDefault generic error response
+//
+// swagger:response duplicateFlagDefault
 type DuplicateFlagDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

@@ -53,7 +53,7 @@ func (m *PutVariantRequest) validateKey(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this put variant request based on context it is used
-func (m *PutVariantRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *PutVariantRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

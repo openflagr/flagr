@@ -27,12 +27,10 @@ func NewFindTagsParams() FindTagsParams {
 type FindTagsParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*numeric ID of the flag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
 }
 

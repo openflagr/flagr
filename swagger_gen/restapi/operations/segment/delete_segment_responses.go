@@ -6,17 +6,16 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // DeleteSegmentOKCode is the HTTP code returned for type DeleteSegmentOK
 const DeleteSegmentOKCode int = 200
 
-/*
-DeleteSegmentOK deleted
-
-swagger:response deleteSegmentOK
-*/
+// DeleteSegmentOK deleted
+//
+// swagger:response deleteSegmentOK
 type DeleteSegmentOK struct {
 }
 
@@ -34,17 +33,13 @@ func (o *DeleteSegmentOK) WriteResponse(rw http.ResponseWriter, producer runtime
 	rw.WriteHeader(200)
 }
 
-/*
-DeleteSegmentDefault generic error response
-
-swagger:response deleteSegmentDefault
-*/
+// DeleteSegmentDefault generic error response
+//
+// swagger:response deleteSegmentDefault
 type DeleteSegmentDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

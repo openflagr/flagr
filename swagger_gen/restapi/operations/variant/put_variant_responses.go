@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // PutVariantOKCode is the HTTP code returned for type PutVariantOK
 const PutVariantOKCode int = 200
 
-/*
-PutVariantOK variant just updated
-
-swagger:response putVariantOK
-*/
+// PutVariantOK variant just updated
+//
+// swagger:response putVariantOK
 type PutVariantOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Variant `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewPutVariantOK() *PutVariantOK {
 	return &PutVariantOK{}
 }
 
-// WithPayload adds the payload to the put variant o k response
+// WithPayload adds the payload to the put variant OK response
 func (o *PutVariantOK) WithPayload(payload *models.Variant) *PutVariantOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the put variant o k response
+// SetPayload sets the payload to the put variant OK response
 func (o *PutVariantOK) SetPayload(payload *models.Variant) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *PutVariantOK) WriteResponse(rw http.ResponseWriter, producer runtime.Pr
 	}
 }
 
-/*
-PutVariantDefault generic error response
-
-swagger:response putVariantDefault
-*/
+// PutVariantDefault generic error response
+//
+// swagger:response putVariantDefault
 type PutVariantDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

@@ -24,9 +24,9 @@ type EvalCacheJSON struct {
 func (ec *EvalCache) export(query export.GetExportEvalCacheJSONParams) EvalCacheJSON {
 	// Build lookup sets for id/key filters (O(1) lookups)
 	var targetIDs map[int64]struct{}
-	if len(query.Ids) > 0 {
-		targetIDs = make(map[int64]struct{}, len(query.Ids))
-		for _, id := range query.Ids {
+	if len(query.IDs) > 0 {
+		targetIDs = make(map[int64]struct{}, len(query.IDs))
+		for _, id := range query.IDs {
 			targetIDs[id] = struct{}{}
 		}
 	}

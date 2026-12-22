@@ -22,12 +22,12 @@ type DuplicateFlagRequest struct {
 }
 
 // Validate validates this duplicate flag request
-func (m *DuplicateFlagRequest) Validate(formats strfmt.Registry) error {
+func (m *DuplicateFlagRequest) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this duplicate flag request based on context it is used
-func (m *DuplicateFlagRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *DuplicateFlagRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

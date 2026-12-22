@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // RestoreFlagOKCode is the HTTP code returned for type RestoreFlagOK
 const RestoreFlagOKCode int = 200
 
-/*
-RestoreFlagOK returns the flag
-
-swagger:response restoreFlagOK
-*/
+// RestoreFlagOK returns the flag
+//
+// swagger:response restoreFlagOK
 type RestoreFlagOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Flag `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewRestoreFlagOK() *RestoreFlagOK {
 	return &RestoreFlagOK{}
 }
 
-// WithPayload adds the payload to the restore flag o k response
+// WithPayload adds the payload to the restore flag OK response
 func (o *RestoreFlagOK) WithPayload(payload *models.Flag) *RestoreFlagOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the restore flag o k response
+// SetPayload sets the payload to the restore flag OK response
 func (o *RestoreFlagOK) SetPayload(payload *models.Flag) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *RestoreFlagOK) WriteResponse(rw http.ResponseWriter, producer runtime.P
 	}
 }
 
-/*
-RestoreFlagDefault generic error response
-
-swagger:response restoreFlagDefault
-*/
+// RestoreFlagDefault generic error response
+//
+// swagger:response restoreFlagDefault
 type RestoreFlagDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

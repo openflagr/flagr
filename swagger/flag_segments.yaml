@@ -16,11 +16,11 @@ get:
       schema:
         type: array
         items:
-          $ref: "#/definitions/segment"
+          $ref: "./index.yaml#/definitions/segment"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 post:
   tags:
     - segment
@@ -38,13 +38,13 @@ post:
       description: create a segment under a flag
       required: true
       schema:
-        $ref: "#/definitions/createSegmentRequest"
+        $ref: "./index.yaml#/definitions/createSegmentRequest"
   responses:
     200:
       description: segment created
       schema:
-        $ref: "#/definitions/segment"
+        $ref: "./index.yaml#/definitions/segment"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

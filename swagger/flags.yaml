@@ -47,11 +47,11 @@ get:
       schema:
         type: array
         items:
-          $ref: "#/definitions/flag"
+          $ref: "./index.yaml#/definitions/flag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 post:
   tags:
     - flag
@@ -62,13 +62,13 @@ post:
       description: create a flag
       required: true
       schema:
-        $ref: "#/definitions/createFlagRequest"
+        $ref: "./index.yaml#/definitions/createFlagRequest"
   responses:
     200:
       description: returns the created flag
       schema:
-        $ref: "#/definitions/flag"
+        $ref: "./index.yaml#/definitions/flag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

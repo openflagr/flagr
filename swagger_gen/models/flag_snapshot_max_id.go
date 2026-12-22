@@ -19,12 +19,12 @@ type FlagSnapshotMaxID struct {
 }
 
 // Validate validates this flag snapshot max ID
-func (m *FlagSnapshotMaxID) Validate(formats strfmt.Registry) error {
+func (m *FlagSnapshotMaxID) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this flag snapshot max ID based on context it is used
-func (m *FlagSnapshotMaxID) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *FlagSnapshotMaxID) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

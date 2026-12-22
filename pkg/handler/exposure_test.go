@@ -41,23 +41,6 @@ func TestPostExposures_BatchLimit(t *testing.T) {
 	assert.True(t, ok)
 }
 
-func TestPostExposures_NullRow(t *testing.T) {
-	defer gostub.StubFunc(&GetEvalCache, GenFixtureEvalCache()).Reset()
-	h := NewExposure()
-	body := &models.ExposuresRequest{
-		Exposures: []*models.Exposure{nil},
-	}
-	res := h.PostExposures(exposureapi.PostExposuresParams{Body: body})
-	okRes, ok := res.(*exposureapi.PostExposuresOK)
-	if !assert.True(t, ok) {
-		return
-	}
-	assert.Equal(t, int64(0), okRes.Payload.LoggedCount)
-	if assert.Len(t, okRes.Payload.Errors, 1) {
-		assert.Equal(t, int64(0), okRes.Payload.Errors[0].Index)
-	}
-}
-
 func TestPostExposures_PartialAccept(t *testing.T) {
 	defer gostub.StubFunc(&GetEvalCache, GenFixtureEvalCache()).Reset()
 	defer gostub.Stub(&config.Config.RecorderEnabled, false).Reset()

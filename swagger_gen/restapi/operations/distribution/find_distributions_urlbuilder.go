@@ -46,14 +46,14 @@ func (o *FindDistributionsURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on FindDistributionsURL")
+		return nil, errors.New("flagID is required on FindDistributionsURL")
 	}
 
 	segmentID := conv.FormatInteger(o.SegmentID)
 	if segmentID != "" {
 		_path = strings.ReplaceAll(_path, "{segmentID}", segmentID)
 	} else {
-		return nil, errors.New("segmentId is required on FindDistributionsURL")
+		return nil, errors.New("segmentID is required on FindDistributionsURL")
 	}
 
 	_basePath := o._basePath

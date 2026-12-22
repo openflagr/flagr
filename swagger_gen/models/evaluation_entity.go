@@ -25,12 +25,12 @@ type EvaluationEntity struct {
 }
 
 // Validate validates this evaluation entity
-func (m *EvaluationEntity) Validate(formats strfmt.Registry) error {
+func (m *EvaluationEntity) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this evaluation entity based on context it is used
-func (m *EvaluationEntity) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *EvaluationEntity) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

@@ -42,6 +42,7 @@ type EvalContext struct {
 
 	// determine how flagTags is used to filter flags to be evaluated. OR extends the evaluation to those which contains at least one of the provided flagTags or AND limit the evaluation to those which contains all the flagTags.
 	// Enum: ["ANY","ALL"]
+	// Default: "ANY"
 	FlagTagsOperator *string `json:"flagTagsOperator,omitempty"`
 }
 
@@ -118,7 +119,7 @@ func (m *EvalContext) validateFlagTagsOperator(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this eval context based on context it is used
-func (m *EvalContext) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *EvalContext) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

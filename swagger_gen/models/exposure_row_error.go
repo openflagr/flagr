@@ -22,12 +22,12 @@ type ExposureRowError struct {
 }
 
 // Validate validates this exposure row error
-func (m *ExposureRowError) Validate(formats strfmt.Registry) error {
+func (m *ExposureRowError) Validate(_ strfmt.Registry) error {
 	return nil
 }
 
 // ContextValidate validates this exposure row error based on context it is used
-func (m *ExposureRowError) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *ExposureRowError) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

@@ -7,8 +7,8 @@ get:
     200:
       description: status of health check
       schema:
-        $ref: "#/definitions/health"
+        $ref: "./index.yaml#/definitions/health"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

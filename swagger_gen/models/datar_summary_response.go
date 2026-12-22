@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/jsonutils"
 	"github.com/go-openapi/swag/typeutils"
+	"github.com/go-openapi/validate"
 )
 
 // DatarSummaryResponse datar summary response
@@ -42,8 +43,8 @@ func (m *DatarSummaryResponse) validateFlags(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Flags); i++ {
-		if typeutils.IsZero(m.Flags[i]) { // not required
-			continue
+		if m.Flags[i] == nil {
+			return validate.Required("flags"+"."+strconv.Itoa(i), "body", m.Flags[i])
 		}
 
 		if m.Flags[i] != nil {
@@ -87,7 +88,7 @@ func (m *DatarSummaryResponse) contextValidateFlags(ctx context.Context, formats
 		if m.Flags[i] != nil {
 
 			if typeutils.IsZero(m.Flags[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Flags[i].ContextValidate(ctx, formats); err != nil {

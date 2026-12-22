@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetFlagSnapshotsOKCode is the HTTP code returned for type GetFlagSnapshotsOK
 const GetFlagSnapshotsOKCode int = 200
 
-/*
-GetFlagSnapshotsOK returns the flag snapshots
-
-swagger:response getFlagSnapshotsOK
-*/
+// GetFlagSnapshotsOK returns the flag snapshots
+//
+// swagger:response getFlagSnapshotsOK
 type GetFlagSnapshotsOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []*models.FlagSnapshot `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetFlagSnapshotsOK() *GetFlagSnapshotsOK {
 	return &GetFlagSnapshotsOK{}
 }
 
-// WithPayload adds the payload to the get flag snapshots o k response
+// WithPayload adds the payload to the get flag snapshots OK response
 func (o *GetFlagSnapshotsOK) WithPayload(payload []*models.FlagSnapshot) *GetFlagSnapshotsOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get flag snapshots o k response
+// SetPayload sets the payload to the get flag snapshots OK response
 func (o *GetFlagSnapshotsOK) SetPayload(payload []*models.FlagSnapshot) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *GetFlagSnapshotsOK) WriteResponse(rw http.ResponseWriter, producer runt
 	}
 }
 
-/*
-GetFlagSnapshotsDefault generic error response
-
-swagger:response getFlagSnapshotsDefault
-*/
+// GetFlagSnapshotsDefault generic error response
+//
+// swagger:response getFlagSnapshotsDefault
 type GetFlagSnapshotsDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

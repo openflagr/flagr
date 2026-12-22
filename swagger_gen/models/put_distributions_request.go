@@ -45,8 +45,8 @@ func (m *PutDistributionsRequest) validateDistributions(formats strfmt.Registry)
 	}
 
 	for i := 0; i < len(m.Distributions); i++ {
-		if typeutils.IsZero(m.Distributions[i]) { // not required
-			continue
+		if m.Distributions[i] == nil {
+			return validate.Required("distributions"+"."+strconv.Itoa(i), "body", m.Distributions[i])
 		}
 
 		if m.Distributions[i] != nil {
@@ -90,7 +90,7 @@ func (m *PutDistributionsRequest) contextValidateDistributions(ctx context.Conte
 		if m.Distributions[i] != nil {
 
 			if typeutils.IsZero(m.Distributions[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Distributions[i].ContextValidate(ctx, formats); err != nil {

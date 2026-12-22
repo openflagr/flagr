@@ -45,7 +45,7 @@ func (m *SetFlagEnabledRequest) validateEnabled(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this set flag enabled request based on context it is used
-func (m *SetFlagEnabledRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *SetFlagEnabledRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

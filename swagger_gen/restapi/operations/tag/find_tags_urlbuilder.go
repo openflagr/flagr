@@ -45,7 +45,7 @@ func (o *FindTagsURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on FindTagsURL")
+		return nil, errors.New("flagID is required on FindTagsURL")
 	}
 
 	_basePath := o._basePath

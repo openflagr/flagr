@@ -26,11 +26,9 @@ func NewGetFlagSnapshots(ctx *middleware.Context, handler GetFlagSnapshotsHandle
 	return &GetFlagSnapshots{Context: ctx, Handler: handler}
 }
 
-/*
-	GetFlagSnapshots swagger:route GET /flags/{flagID}/snapshots flag getFlagSnapshots
-
-GetFlagSnapshots get flag snapshots API
-*/
+// GetFlagSnapshots swagger:route GET /flags/{flagID}/snapshots flag getFlagSnapshots
+//
+// GetFlagSnapshots get flag snapshots API
 type GetFlagSnapshots struct {
 	Context *middleware.Context
 	Handler GetFlagSnapshotsHandler

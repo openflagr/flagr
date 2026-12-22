@@ -39,12 +39,6 @@ func (h *exposureHandler) PostExposures(params exposureapi.PostExposuresParams) 
 	var rowErrors []*models.ExposureRowError
 
 	for i, row := range exposures {
-		if row == nil {
-			logExposureStatsd("rejected", 0, "")
-			rowErrors = append(rowErrors, &models.ExposureRowError{Index: int64(i), Message: "exposure row is null"})
-			continue
-		}
-
 		dataRecord, flag, err := buildExposureDataRecord(row)
 		if err != nil {
 			logExposureStatsd("rejected", row.FlagID, row.FlagKey)

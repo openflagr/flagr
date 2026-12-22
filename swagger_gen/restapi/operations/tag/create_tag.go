@@ -26,11 +26,9 @@ func NewCreateTag(ctx *middleware.Context, handler CreateTagHandler) *CreateTag 
 	return &CreateTag{Context: ctx, Handler: handler}
 }
 
-/*
-	CreateTag swagger:route POST /flags/{flagID}/tags tag createTag
-
-CreateTag create tag API
-*/
+// CreateTag swagger:route POST /flags/{flagID}/tags tag createTag
+//
+// CreateTag create tag API
 type CreateTag struct {
 	Context *middleware.Context
 	Handler CreateTagHandler

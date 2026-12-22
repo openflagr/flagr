@@ -26,11 +26,9 @@ func NewPutVariant(ctx *middleware.Context, handler PutVariantHandler) *PutVaria
 	return &PutVariant{Context: ctx, Handler: handler}
 }
 
-/*
-	PutVariant swagger:route PUT /flags/{flagID}/variants/{variantID} variant putVariant
-
-PutVariant put variant API
-*/
+// PutVariant swagger:route PUT /flags/{flagID}/variants/{variantID} variant putVariant
+//
+// PutVariant put variant API
 type PutVariant struct {
 	Context *middleware.Context
 	Handler PutVariantHandler

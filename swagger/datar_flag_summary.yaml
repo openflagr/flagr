@@ -24,8 +24,8 @@ get:
     200:
       description: flag analytics summary
       schema:
-        $ref: "#/definitions/datarFlagSummaryResponse"
+        $ref: "./index.yaml#/definitions/datarFlagSummaryResponse"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

@@ -46,14 +46,14 @@ func (o *DeleteTagURL) Build() (*url.URL, error) {
 	if flagID != "" {
 		_path = strings.ReplaceAll(_path, "{flagID}", flagID)
 	} else {
-		return nil, errors.New("flagId is required on DeleteTagURL")
+		return nil, errors.New("flagID is required on DeleteTagURL")
 	}
 
 	tagID := conv.FormatInteger(o.TagID)
 	if tagID != "" {
 		_path = strings.ReplaceAll(_path, "{tagID}", tagID)
 	} else {
-		return nil, errors.New("tagId is required on DeleteTagURL")
+		return nil, errors.New("tagID is required on DeleteTagURL")
 	}
 
 	_basePath := o._basePath

@@ -52,8 +52,8 @@ func (m *ExposuresRequest) validateExposures(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.Exposures); i++ {
-		if typeutils.IsZero(m.Exposures[i]) { // not required
-			continue
+		if m.Exposures[i] == nil {
+			return validate.Required("exposures"+"."+strconv.Itoa(i), "body", m.Exposures[i])
 		}
 
 		if m.Exposures[i] != nil {
@@ -97,7 +97,7 @@ func (m *ExposuresRequest) contextValidateExposures(ctx context.Context, formats
 		if m.Exposures[i] != nil {
 
 			if typeutils.IsZero(m.Exposures[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.Exposures[i].ContextValidate(ctx, formats); err != nil {

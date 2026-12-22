@@ -19,8 +19,8 @@ get:
     200:
       description: returns the current max flag_snapshot id; poll this value to detect flag configuration changes for cache invalidation
       schema:
-        $ref: "#/definitions/flagSnapshotMaxID"
+        $ref: "./index.yaml#/definitions/flagSnapshotMaxID"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

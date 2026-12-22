@@ -26,11 +26,9 @@ func NewSetFlagEnabled(ctx *middleware.Context, handler SetFlagEnabledHandler) *
 	return &SetFlagEnabled{Context: ctx, Handler: handler}
 }
 
-/*
-	SetFlagEnabled swagger:route PUT /flags/{flagID}/enabled flag setFlagEnabled
-
-SetFlagEnabled set flag enabled API
-*/
+// SetFlagEnabled swagger:route PUT /flags/{flagID}/enabled flag setFlagEnabled
+//
+// SetFlagEnabled set flag enabled API
 type SetFlagEnabled struct {
 	Context *middleware.Context
 	Handler SetFlagEnabledHandler

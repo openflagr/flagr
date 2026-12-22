@@ -26,14 +26,12 @@ func NewGetFlagSnapshotMaxID(ctx *middleware.Context, handler GetFlagSnapshotMax
 	return &GetFlagSnapshotMaxID{Context: ctx, Handler: handler}
 }
 
-/*
-	GetFlagSnapshotMaxID swagger:route GET /flags/snapshots/max_id flag getFlagSnapshotMaxId
-
-Get the max flag snapshot ID (config change version)
-
-Returns the highest (most recent) flag_snapshot id. flag_snapshot is an append-only changelog — every flag configuration mutation (create, update, delete, restore of flags, segments, variants, constraints, distributions, or tags) inserts a new row with a monotonically increasing id. This makes the max id a lightweight single source of truth for detecting any configuration change.
-Consumers can store this value and poll it periodically: if the value changes, at least one flag's configuration has been modified and caches should be invalidated. This is vastly more efficient than polling the flags list or individual flags.
-*/
+// GetFlagSnapshotMaxID swagger:route GET /flags/snapshots/max_id flag getFlagSnapshotMaxID
+//
+// Get the max flag snapshot ID (config change version)
+//
+// Returns the highest (most recent) flag_snapshot id. flag_snapshot is an append-only changelog — every flag configuration mutation (create, update, delete, restore of flags, segments, variants, constraints, distributions, or tags) inserts a new row with a monotonically increasing id. This makes the max id a lightweight single source of truth for detecting any configuration change.
+// Consumers can store this value and poll it periodically: if the value changes, at least one flag's configuration has been modified and caches should be invalidated. This is vastly more efficient than polling the flags list or individual flags.
 type GetFlagSnapshotMaxID struct {
 	Context *middleware.Context
 	Handler GetFlagSnapshotMaxIDHandler

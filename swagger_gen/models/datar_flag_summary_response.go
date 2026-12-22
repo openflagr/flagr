@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/jsonutils"
 	"github.com/go-openapi/swag/typeutils"
+	"github.com/go-openapi/validate"
 )
 
 // DatarFlagSummaryResponse datar flag summary response
@@ -59,8 +60,8 @@ func (m *DatarFlagSummaryResponse) validateTrafficByDay(formats strfmt.Registry)
 	}
 
 	for i := 0; i < len(m.TrafficByDay); i++ {
-		if typeutils.IsZero(m.TrafficByDay[i]) { // not required
-			continue
+		if m.TrafficByDay[i] == nil {
+			return validate.Required("trafficByDay"+"."+strconv.Itoa(i), "body", m.TrafficByDay[i])
 		}
 
 		if m.TrafficByDay[i] != nil {
@@ -89,8 +90,8 @@ func (m *DatarFlagSummaryResponse) validateTrafficBySegment(formats strfmt.Regis
 	}
 
 	for i := 0; i < len(m.TrafficBySegment); i++ {
-		if typeutils.IsZero(m.TrafficBySegment[i]) { // not required
-			continue
+		if m.TrafficBySegment[i] == nil {
+			return validate.Required("trafficBySegment"+"."+strconv.Itoa(i), "body", m.TrafficBySegment[i])
 		}
 
 		if m.TrafficBySegment[i] != nil {
@@ -119,8 +120,8 @@ func (m *DatarFlagSummaryResponse) validateTrafficByVariant(formats strfmt.Regis
 	}
 
 	for i := 0; i < len(m.TrafficByVariant); i++ {
-		if typeutils.IsZero(m.TrafficByVariant[i]) { // not required
-			continue
+		if m.TrafficByVariant[i] == nil {
+			return validate.Required("trafficByVariant"+"."+strconv.Itoa(i), "body", m.TrafficByVariant[i])
 		}
 
 		if m.TrafficByVariant[i] != nil {
@@ -172,7 +173,7 @@ func (m *DatarFlagSummaryResponse) contextValidateTrafficByDay(ctx context.Conte
 		if m.TrafficByDay[i] != nil {
 
 			if typeutils.IsZero(m.TrafficByDay[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.TrafficByDay[i].ContextValidate(ctx, formats); err != nil {
@@ -201,7 +202,7 @@ func (m *DatarFlagSummaryResponse) contextValidateTrafficBySegment(ctx context.C
 		if m.TrafficBySegment[i] != nil {
 
 			if typeutils.IsZero(m.TrafficBySegment[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.TrafficBySegment[i].ContextValidate(ctx, formats); err != nil {
@@ -230,7 +231,7 @@ func (m *DatarFlagSummaryResponse) contextValidateTrafficByVariant(ctx context.C
 		if m.TrafficByVariant[i] != nil {
 
 			if typeutils.IsZero(m.TrafficByVariant[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.TrafficByVariant[i].ContextValidate(ctx, formats); err != nil {

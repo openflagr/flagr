@@ -53,7 +53,7 @@ func (m *CreateVariantRequest) validateKey(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this create variant request based on context it is used
-func (m *CreateVariantRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *CreateVariantRequest) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

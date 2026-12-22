@@ -26,11 +26,9 @@ func NewGetEvaluation(ctx *middleware.Context, handler GetEvaluationHandler) *Ge
 	return &GetEvaluation{Context: ctx, Handler: handler}
 }
 
-/*
-	GetEvaluation swagger:route GET /evaluation evaluation getEvaluation
-
-GetEvaluation get evaluation API
-*/
+// GetEvaluation swagger:route GET /evaluation evaluation getEvaluation
+//
+// GetEvaluation get evaluation API
 type GetEvaluation struct {
 	Context *middleware.Context
 	Handler GetEvaluationHandler

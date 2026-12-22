@@ -52,7 +52,7 @@ func (m *SegmentDebugLog) validateSegmentID(formats strfmt.Registry) error {
 }
 
 // ContextValidate validates this segment debug log based on context it is used
-func (m *SegmentDebugLog) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
+func (m *SegmentDebugLog) ContextValidate(_ context.Context, _ strfmt.Registry) error {
 	return nil
 }
 

@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // CreateConstraintOKCode is the HTTP code returned for type CreateConstraintOK
 const CreateConstraintOKCode int = 200
 
-/*
-CreateConstraintOK the constraint created
-
-swagger:response createConstraintOK
-*/
+// CreateConstraintOK the constraint created
+//
+// swagger:response createConstraintOK
 type CreateConstraintOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Constraint `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewCreateConstraintOK() *CreateConstraintOK {
 	return &CreateConstraintOK{}
 }
 
-// WithPayload adds the payload to the create constraint o k response
+// WithPayload adds the payload to the create constraint OK response
 func (o *CreateConstraintOK) WithPayload(payload *models.Constraint) *CreateConstraintOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the create constraint o k response
+// SetPayload sets the payload to the create constraint OK response
 func (o *CreateConstraintOK) SetPayload(payload *models.Constraint) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *CreateConstraintOK) WriteResponse(rw http.ResponseWriter, producer runt
 	}
 }
 
-/*
-CreateConstraintDefault generic error response
-
-swagger:response createConstraintDefault
-*/
+// CreateConstraintDefault generic error response
+//
+// swagger:response createConstraintDefault
 type CreateConstraintDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

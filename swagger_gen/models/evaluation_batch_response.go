@@ -45,8 +45,8 @@ func (m *EvaluationBatchResponse) validateEvaluationResults(formats strfmt.Regis
 	}
 
 	for i := 0; i < len(m.EvaluationResults); i++ {
-		if typeutils.IsZero(m.EvaluationResults[i]) { // not required
-			continue
+		if m.EvaluationResults[i] == nil {
+			return validate.Required("evaluationResults"+"."+strconv.Itoa(i), "body", m.EvaluationResults[i])
 		}
 
 		if m.EvaluationResults[i] != nil {
@@ -90,7 +90,7 @@ func (m *EvaluationBatchResponse) contextValidateEvaluationResults(ctx context.C
 		if m.EvaluationResults[i] != nil {
 
 			if typeutils.IsZero(m.EvaluationResults[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.EvaluationResults[i].ContextValidate(ctx, formats); err != nil {

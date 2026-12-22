@@ -23,11 +23,11 @@ get:
       schema:
         type: array
         items:
-          $ref: "#/definitions/distribution"
+          $ref: "./index.yaml#/definitions/distribution"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
 put:
   tags:
     - distribution
@@ -53,15 +53,15 @@ put:
       description: array of distributions
       required: true
       schema:
-        $ref: "#/definitions/putDistributionsRequest"
+        $ref: "./index.yaml#/definitions/putDistributionsRequest"
   responses:
     200:
       description: distribution under the segment
       schema:
         type: array
         items:
-          $ref: "#/definitions/distribution"
+          $ref: "./index.yaml#/definitions/distribution"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

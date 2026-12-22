@@ -27,11 +27,9 @@ func NewGetExportSqliteParams() GetExportSqliteParams {
 type GetExportSqliteParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*export without snapshots data - useful for smaller db without snapshots
-
-	  In: query
-	*/
+	// export without snapshots data - useful for smaller db without snapshots
+	//
+	// In: query
 	ExcludeSnapshots *bool
 }
 

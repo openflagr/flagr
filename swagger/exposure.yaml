@@ -11,17 +11,17 @@ post:
       name: body
       required: true
       schema:
-        $ref: "#/definitions/exposuresRequest"
+        $ref: "./index.yaml#/definitions/exposuresRequest"
   responses:
     "200":
       description: exposures accepted (partial success possible)
       schema:
-        $ref: "#/definitions/exposuresResponse"
+        $ref: "./index.yaml#/definitions/exposuresResponse"
     "400":
       description: invalid request
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

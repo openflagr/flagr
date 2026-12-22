@@ -11,7 +11,7 @@ Vue 3 + Vite + TypeScript. **Commands live in the repo root `Makefile`** — run
 
 Layout: `src/api/` (`crud.ts`, `eval.ts`, `evalOnly.ts`, `types.ts`) · `src/pages/` · `src/components/` · `src/helpers/` (`evaluation.ts` for debug console; `serverMode.ts` for eval-only)
 
-DTOs: `src/api/types.ts` (aligned with `docs/api_docs/bundle.yaml`).
+DTOs: `src/api/types.ts` (aligned with `swagger_gen/restapi/swagger.json`).
 
 Config: `VITE_API_URL` (default `/api/v1`) in `src/helpers/constants.ts`.
 

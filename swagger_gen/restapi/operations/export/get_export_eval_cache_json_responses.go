@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetExportEvalCacheJSONOKCode is the HTTP code returned for type GetExportEvalCacheJSONOK
 const GetExportEvalCacheJSONOKCode int = 200
 
-/*
-GetExportEvalCacheJSONOK OK
-
-swagger:response getExportEvalCacheJsonOK
-*/
+// GetExportEvalCacheJSONOK OK
+//
+// swagger:response getExportEvalCacheJSONOK
 type GetExportEvalCacheJSONOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload any `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetExportEvalCacheJSONOK() *GetExportEvalCacheJSONOK {
 	return &GetExportEvalCacheJSONOK{}
 }
 
-// WithPayload adds the payload to the get export eval cache Json o k response
+// WithPayload adds the payload to the get export eval cache JSON OK response
 func (o *GetExportEvalCacheJSONOK) WithPayload(payload any) *GetExportEvalCacheJSONOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get export eval cache Json o k response
+// SetPayload sets the payload to the get export eval cache JSON OK response
 func (o *GetExportEvalCacheJSONOK) SetPayload(payload any) {
 	o.Payload = payload
 }
@@ -52,17 +49,13 @@ func (o *GetExportEvalCacheJSONOK) WriteResponse(rw http.ResponseWriter, produce
 	}
 }
 
-/*
-GetExportEvalCacheJSONDefault generic error response
-
-swagger:response getExportEvalCacheJsonDefault
-*/
+// GetExportEvalCacheJSONDefault generic error response
+//
+// swagger:response getExportEvalCacheJSONDefault
 type GetExportEvalCacheJSONDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

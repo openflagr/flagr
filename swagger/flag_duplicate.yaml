@@ -14,13 +14,13 @@ post:
       name: body
       description: optional overrides for the new flag
       schema:
-        $ref: "#/definitions/duplicateFlagRequest"
+        $ref: "./index.yaml#/definitions/duplicateFlagRequest"
   responses:
     "200":
       description: returns the duplicated flag with preloaded segments, variants, and tags
       schema:
-        $ref: "#/definitions/flag"
+        $ref: "./index.yaml#/definitions/flag"
     default:
       description: generic error response
       schema:
-        $ref: "#/definitions/error"
+        $ref: "./index.yaml#/definitions/error"

@@ -28,25 +28,17 @@ func NewGetDatarSummaryParams() GetDatarSummaryParams {
 type GetDatarSummaryParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*Start time (RFC 3339, default 7 days ago)
-	  In: query
-	*/
+	// Start time (RFC 3339, default 7 days ago)
+	// In: query
 	From *strfmt.DateTime
-
-	/*Max results (default 100)
-	  In: query
-	*/
+	// Max results (default 100)
+	// In: query
 	Limit *int32
-
-	/*Result offset (default 0)
-	  In: query
-	*/
+	// Result offset (default 0)
+	// In: query
 	Offset *int32
-
-	/*End time (RFC 3339, default now)
-	  In: query
-	*/
+	// End time (RFC 3339, default now)
+	// In: query
 	To *strfmt.DateTime
 }
 

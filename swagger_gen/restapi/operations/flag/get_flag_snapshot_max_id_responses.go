@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetFlagSnapshotMaxIDOKCode is the HTTP code returned for type GetFlagSnapshotMaxIDOK
 const GetFlagSnapshotMaxIDOKCode int = 200
 
-/*
-GetFlagSnapshotMaxIDOK returns the current max flag_snapshot id; poll this value to detect flag configuration changes for cache invalidation
-
-swagger:response getFlagSnapshotMaxIdOK
-*/
+// GetFlagSnapshotMaxIDOK returns the current max flag_snapshot id; poll this value to detect flag configuration changes for cache invalidation
+//
+// swagger:response getFlagSnapshotMaxIDOK
 type GetFlagSnapshotMaxIDOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.FlagSnapshotMaxID `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetFlagSnapshotMaxIDOK() *GetFlagSnapshotMaxIDOK {
 	return &GetFlagSnapshotMaxIDOK{}
 }
 
-// WithPayload adds the payload to the get flag snapshot max Id o k response
+// WithPayload adds the payload to the get flag snapshot max ID OK response
 func (o *GetFlagSnapshotMaxIDOK) WithPayload(payload *models.FlagSnapshotMaxID) *GetFlagSnapshotMaxIDOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get flag snapshot max Id o k response
+// SetPayload sets the payload to the get flag snapshot max ID OK response
 func (o *GetFlagSnapshotMaxIDOK) SetPayload(payload *models.FlagSnapshotMaxID) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *GetFlagSnapshotMaxIDOK) WriteResponse(rw http.ResponseWriter, producer 
 	}
 }
 
-/*
-GetFlagSnapshotMaxIDDefault generic error response
-
-swagger:response getFlagSnapshotMaxIdDefault
-*/
+// GetFlagSnapshotMaxIDDefault generic error response
+//
+// swagger:response getFlagSnapshotMaxIDDefault
 type GetFlagSnapshotMaxIDDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

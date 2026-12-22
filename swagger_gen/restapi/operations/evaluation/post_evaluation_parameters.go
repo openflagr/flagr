@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/validate"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
@@ -29,11 +30,9 @@ func NewPostEvaluationParams() PostEvaluationParams {
 type PostEvaluationParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*evaluation context
-	  Required: true
-	  In: body
-	*/
+	// evaluation context
+	// Required: true
+	// In: body
 	Body *models.EvalContext
 }
 

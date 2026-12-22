@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // PutDistributionsOKCode is the HTTP code returned for type PutDistributionsOK
 const PutDistributionsOKCode int = 200
 
-/*
-PutDistributionsOK distribution under the segment
-
-swagger:response putDistributionsOK
-*/
+// PutDistributionsOK distribution under the segment
+//
+// swagger:response putDistributionsOK
 type PutDistributionsOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []*models.Distribution `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewPutDistributionsOK() *PutDistributionsOK {
 	return &PutDistributionsOK{}
 }
 
-// WithPayload adds the payload to the put distributions o k response
+// WithPayload adds the payload to the put distributions OK response
 func (o *PutDistributionsOK) WithPayload(payload []*models.Distribution) *PutDistributionsOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the put distributions o k response
+// SetPayload sets the payload to the put distributions OK response
 func (o *PutDistributionsOK) SetPayload(payload []*models.Distribution) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *PutDistributionsOK) WriteResponse(rw http.ResponseWriter, producer runt
 	}
 }
 
-/*
-PutDistributionsDefault generic error response
-
-swagger:response putDistributionsDefault
-*/
+// PutDistributionsDefault generic error response
+//
+// swagger:response putDistributionsDefault
 type PutDistributionsDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

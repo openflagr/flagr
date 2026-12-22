@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // GetFlagEntityTypesOKCode is the HTTP code returned for type GetFlagEntityTypesOK
 const GetFlagEntityTypesOKCode int = 200
 
-/*
-GetFlagEntityTypesOK returns all the FlagEntityTypes
-
-swagger:response getFlagEntityTypesOK
-*/
+// GetFlagEntityTypesOK returns all the FlagEntityTypes
+//
+// swagger:response getFlagEntityTypesOK
 type GetFlagEntityTypesOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload []string `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewGetFlagEntityTypesOK() *GetFlagEntityTypesOK {
 	return &GetFlagEntityTypesOK{}
 }
 
-// WithPayload adds the payload to the get flag entity types o k response
+// WithPayload adds the payload to the get flag entity types OK response
 func (o *GetFlagEntityTypesOK) WithPayload(payload []string) *GetFlagEntityTypesOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the get flag entity types o k response
+// SetPayload sets the payload to the get flag entity types OK response
 func (o *GetFlagEntityTypesOK) SetPayload(payload []string) {
 	o.Payload = payload
 }
@@ -57,17 +54,13 @@ func (o *GetFlagEntityTypesOK) WriteResponse(rw http.ResponseWriter, producer ru
 	}
 }
 
-/*
-GetFlagEntityTypesDefault generic error response
-
-swagger:response getFlagEntityTypesDefault
-*/
+// GetFlagEntityTypesDefault generic error response
+//
+// swagger:response getFlagEntityTypesDefault
 type GetFlagEntityTypesDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

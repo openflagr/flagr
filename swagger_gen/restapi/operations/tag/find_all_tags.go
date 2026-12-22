@@ -26,11 +26,9 @@ func NewFindAllTags(ctx *middleware.Context, handler FindAllTagsHandler) *FindAl
 	return &FindAllTags{Context: ctx, Handler: handler}
 }
 
-/*
-	FindAllTags swagger:route GET /tags tag findAllTags
-
-FindAllTags find all tags API
-*/
+// FindAllTags swagger:route GET /tags tag findAllTags
+//
+// FindAllTags find all tags API
 type FindAllTags struct {
 	Context *middleware.Context
 	Handler FindAllTagsHandler

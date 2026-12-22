@@ -6,22 +6,19 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
 // CreateSegmentOKCode is the HTTP code returned for type CreateSegmentOK
 const CreateSegmentOKCode int = 200
 
-/*
-CreateSegmentOK segment created
-
-swagger:response createSegmentOK
-*/
+// CreateSegmentOK segment created
+//
+// swagger:response createSegmentOK
 type CreateSegmentOK struct {
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Segment `json:"body,omitempty"`
 }
 
@@ -31,13 +28,13 @@ func NewCreateSegmentOK() *CreateSegmentOK {
 	return &CreateSegmentOK{}
 }
 
-// WithPayload adds the payload to the create segment o k response
+// WithPayload adds the payload to the create segment OK response
 func (o *CreateSegmentOK) WithPayload(payload *models.Segment) *CreateSegmentOK {
 	o.Payload = payload
 	return o
 }
 
-// SetPayload sets the payload to the create segment o k response
+// SetPayload sets the payload to the create segment OK response
 func (o *CreateSegmentOK) SetPayload(payload *models.Segment) {
 	o.Payload = payload
 }
@@ -54,17 +51,13 @@ func (o *CreateSegmentOK) WriteResponse(rw http.ResponseWriter, producer runtime
 	}
 }
 
-/*
-CreateSegmentDefault generic error response
-
-swagger:response createSegmentDefault
-*/
+// CreateSegmentDefault generic error response
+//
+// swagger:response createSegmentDefault
 type CreateSegmentDefault struct {
 	_statusCode int
 
-	/*
-	  In: Body
-	*/
+	// In: Body
 	Payload *models.Error `json:"body,omitempty"`
 }
 

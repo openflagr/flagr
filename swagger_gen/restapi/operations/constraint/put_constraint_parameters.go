@@ -13,6 +13,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/validate"
+
 	"github.com/openflagr/flagr/swagger_gen/models"
 )
 
@@ -31,32 +32,24 @@ func NewPutConstraintParams() PutConstraintParams {
 type PutConstraintParams struct {
 	// HTTP Request Object
 	HTTPRequest *http.Request `json:"-"`
-
-	/*create a constraint
-	  Required: true
-	  In: body
-	*/
+	// create a constraint
+	// Required: true
+	// In: body
 	Body *models.CreateConstraintRequest
-
-	/*numeric ID of the constraint
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the constraint
+	// Required: true
+	// Minimum: 1
+	// In: path
 	ConstraintID int64
-
-	/*numeric ID of the flag
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the flag
+	// Required: true
+	// Minimum: 1
+	// In: path
 	FlagID int64
-
-	/*numeric ID of the segment
-	  Required: true
-	  Minimum: 1
-	  In: path
-	*/
+	// numeric ID of the segment
+	// Required: true
+	// Minimum: 1
+	// In: path
 	SegmentID int64
 }
 

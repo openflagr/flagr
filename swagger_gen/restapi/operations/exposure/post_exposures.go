@@ -26,14 +26,12 @@ func NewPostExposures(ctx *middleware.Context, handler PostExposuresHandler) *Po
 	return &PostExposures{Context: ctx, Handler: handler}
 }
 
-/*
-	PostExposures swagger:route POST /exposures exposure postExposures
-
-Log exposures (batch)
-
-Log when a user actually saw a flag or variant (impression), typically after POST /evaluation.
-Integrates with the data recorder when FLAGR_RECORDER_ENABLED and per-flag dataRecordsEnabled are set.
-*/
+// PostExposures swagger:route POST /exposures exposure postExposures
+//
+// Log exposures (batch)
+//
+// Log when a user actually saw a flag or variant (impression), typically after POST /evaluation.
+// Integrates with the data recorder when FLAGR_RECORDER_ENABLED and per-flag dataRecordsEnabled are set.
 type PostExposures struct {
 	Context *middleware.Context
 	Handler PostExposuresHandler

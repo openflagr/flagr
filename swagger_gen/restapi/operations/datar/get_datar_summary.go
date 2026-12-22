@@ -26,11 +26,9 @@ func NewGetDatarSummary(ctx *middleware.Context, handler GetDatarSummaryHandler)
 	return &GetDatarSummary{Context: ctx, Handler: handler}
 }
 
-/*
-	GetDatarSummary swagger:route GET /datar/summary datar getDatarSummary
-
-Aggregate traffic summary for all flags
-*/
+// GetDatarSummary swagger:route GET /datar/summary datar getDatarSummary
+//
+// Aggregate traffic summary for all flags
 type GetDatarSummary struct {
 	Context *middleware.Context
 	Handler GetDatarSummaryHandler

@@ -177,14 +177,14 @@ func TestExportEvalCacheQuery(t *testing.T) {
 	})
 
 	t.Run("filter by ids", func(t *testing.T) {
-		result := ec.export(export.GetExportEvalCacheJSONParams{Ids: []int64{1, 3}})
+		result := ec.export(export.GetExportEvalCacheJSONParams{IDs: []int64{1, 3}})
 		assert.Len(t, result.Flags, 2)
 		assert.True(t, containsID(result.Flags, 1))
 		assert.True(t, containsID(result.Flags, 3))
 	})
 
 	t.Run("filter by ids with non-existent id", func(t *testing.T) {
-		result := ec.export(export.GetExportEvalCacheJSONParams{Ids: []int64{999}})
+		result := ec.export(export.GetExportEvalCacheJSONParams{IDs: []int64{999}})
 		assert.Len(t, result.Flags, 0)
 	})
 
@@ -230,7 +230,7 @@ func TestExportEvalCacheQuery(t *testing.T) {
 
 	t.Run("ids override enabled and tags", func(t *testing.T) {
 		result := ec.export(export.GetExportEvalCacheJSONParams{
-			Ids:     []int64{1},
+			IDs:     []int64{1},
 			Enabled: exportBoolPtr(false), // flag 1 is enabled=true, but ids take precedence
 			Tags:    []string{"nonexistent"},
 		})
@@ -259,7 +259,7 @@ func TestExportEvalCacheQuery(t *testing.T) {
 	})
 
 	t.Run("no match returns empty", func(t *testing.T) {
-		result := ec.export(export.GetExportEvalCacheJSONParams{Ids: []int64{999}})
+		result := ec.export(export.GetExportEvalCacheJSONParams{IDs: []int64{999}})
 		assert.Len(t, result.Flags, 0)
 	})
 }

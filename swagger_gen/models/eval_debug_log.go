@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/jsonutils"
 	"github.com/go-openapi/swag/typeutils"
+	"github.com/go-openapi/validate"
 )
 
 // EvalDebugLog eval debug log
@@ -45,8 +46,8 @@ func (m *EvalDebugLog) validateSegmentDebugLogs(formats strfmt.Registry) error {
 	}
 
 	for i := 0; i < len(m.SegmentDebugLogs); i++ {
-		if typeutils.IsZero(m.SegmentDebugLogs[i]) { // not required
-			continue
+		if m.SegmentDebugLogs[i] == nil {
+			return validate.Required("segmentDebugLogs"+"."+strconv.Itoa(i), "body", m.SegmentDebugLogs[i])
 		}
 
 		if m.SegmentDebugLogs[i] != nil {
@@ -90,7 +91,7 @@ func (m *EvalDebugLog) contextValidateSegmentDebugLogs(ctx context.Context, form
 		if m.SegmentDebugLogs[i] != nil {
 
 			if typeutils.IsZero(m.SegmentDebugLogs[i]) { // not required
-				return nil
+				continue
 			}
 
 			if err := m.SegmentDebugLogs[i].ContextValidate(ctx, formats); err != nil {
