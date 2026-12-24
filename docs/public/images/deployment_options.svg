@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Three options to deploy Flagr</title>
+  <desc id="desc">Option 1: apps and teams connect to one Flagr server, and authentication protects the web UI and the admin API. Option 2: apps use a public proxy and teams use a private proxy, and the two proxies send requests to full Flagr servers. Option 3: the public proxy sends requests to an evaluation-only server, and the private proxy sends requests to the admin server. The evaluation-only server reads flags from the admin server.</desc>
+  <style>
+    text { fill: #17211c }
+    .h { font-size: 21px; font-weight: 700 }
+    .t { font-size: 17px; font-weight: 700 }
+    .s { font-size: 15px; fill: #56635c }
+    .pub { fill: none; stroke: #2f6fb5; stroke-width: 4; marker-end: url(#pub) }
+    .prv { fill: none; stroke: #0d7d5a; stroke-width: 4; marker-end: url(#prv) }
+    .thin { fill: none; stroke: #8f9c95; stroke-width: 2; marker-end: url(#thin) }
+  </style>
+  <defs>
+    <marker id="pub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f6fb5"/></marker>
+    <marker id="prv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0d7d5a"/></marker>
+    <marker id="thin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8f9c95"/></marker>
+  </defs>
+  <rect x="1" y="1" width="1198" height="558" rx="20" fill="#f5f7f5" stroke="#d5ddd8" stroke-width="2"/>
+
+  <!-- Option 1 -->
+  <rect x="24" y="24" width="376" height="512" rx="16" fill="#e9efec"/>
+<circle cx="60" cy="62" r="17" fill="#17211c"/><text class="t" x="60" y="68" text-anchor="middle" style="fill:#ffffff">1</text><text class="h" x="88" y="60" text-anchor="start">Authentication only</text><text class="s" x="88" y="84" text-anchor="start">One server, no proxy rules</text>
+<rect x="44" y="116" width="148" height="56" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="118.0" y="150" text-anchor="middle">Your apps</text>
+<rect x="232" y="116" width="148" height="56" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="306.0" y="150" text-anchor="middle">Your teams</text>
+<path class="pub" d="M118 174V320"/>
+<path class="prv" d="M306 174V320"/>
+<text class="s" x="128" y="252" text-anchor="start">Evaluation</text><text class="s" x="316" y="252" text-anchor="start">Sign-in</text><rect x="44" y="326" width="336" height="76" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/><text class="t" x="212.0" y="359" text-anchor="middle">Flagr full server</text><text class="s" x="212.0" y="381" text-anchor="middle">Web UI, admin API, evaluation</text>
+<path class="thin" d="M212 404V446"/>
+<rect x="138" y="452" width="148" height="52" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="212.0" y="484" text-anchor="middle">Database</text>
+
+  <!-- Option 2 -->
+  <rect x="412" y="24" width="376" height="512" rx="16" fill="#e9efec"/>
+<circle cx="448" cy="62" r="17" fill="#17211c"/><text class="t" x="448" y="68" text-anchor="middle" style="fill:#ffffff">2</text><text class="h" x="476" y="60" text-anchor="start">Two proxies</text><text class="s" x="476" y="84" text-anchor="start">Full Flagr servers</text>
+<rect x="432" y="116" width="148" height="56" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="506.0" y="150" text-anchor="middle">Your apps</text>
+<rect x="620" y="116" width="148" height="56" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="694.0" y="150" text-anchor="middle">Your teams</text>
+<path class="pub" d="M506 174V214"/>
+<path class="prv" d="M694 174V214"/>
+<rect x="432" y="220" width="148" height="56" rx="10" fill="#ffffff" stroke="#2f6fb5" stroke-width="3"/><text class="t" x="506.0" y="243" text-anchor="middle">Public proxy</text><text class="s" x="506.0" y="265" text-anchor="middle">Evaluation only</text>
+<rect x="620" y="220" width="148" height="56" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/><text class="t" x="694.0" y="243" text-anchor="middle">Private proxy</text><text class="s" x="694.0" y="265" text-anchor="middle">All paths</text>
+<path class="pub" d="M506 278V320"/>
+<path class="prv" d="M694 278V320"/>
+<rect x="432" y="326" width="336" height="76" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/><text class="t" x="600.0" y="359" text-anchor="middle">Flagr full servers</text><text class="s" x="600.0" y="381" text-anchor="middle">Web UI, admin API, evaluation</text>
+<path class="thin" d="M600 404V446"/>
+<rect x="526" y="452" width="148" height="52" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="600.0" y="484" text-anchor="middle">Database</text>
+
+  <!-- Option 3 -->
+  <rect x="800" y="24" width="376" height="512" rx="16" fill="#e9efec"/>
+<circle cx="836" cy="62" r="17" fill="#17211c"/><text class="t" x="836" y="68" text-anchor="middle" style="fill:#ffffff">3</text><text class="h" x="864" y="60" text-anchor="start">Two proxies, two servers</text><text class="s" x="864" y="84" text-anchor="start">Evaluation-only and admin</text>
+<rect x="820" y="116" width="148" height="56" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="894.0" y="150" text-anchor="middle">Your apps</text>
+<rect x="1008" y="116" width="148" height="56" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="1082.0" y="150" text-anchor="middle">Your teams</text>
+<path class="pub" d="M894 174V214"/>
+<path class="prv" d="M1082 174V214"/>
+<rect x="820" y="220" width="148" height="56" rx="10" fill="#ffffff" stroke="#2f6fb5" stroke-width="3"/><text class="t" x="894.0" y="243" text-anchor="middle">Public proxy</text><text class="s" x="894.0" y="265" text-anchor="middle">Evaluation only</text>
+<rect x="1008" y="220" width="148" height="56" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/><text class="t" x="1082.0" y="243" text-anchor="middle">Private proxy</text><text class="s" x="1082.0" y="265" text-anchor="middle">All paths</text>
+<path class="pub" d="M894 278V320"/>
+<path class="prv" d="M1082 278V320"/>
+<rect x="820" y="326" width="148" height="76" rx="10" fill="#ffffff" stroke="#2f6fb5" stroke-width="3"/><text class="t" x="894.0" y="359" text-anchor="middle">Evaluation</text><text class="s" x="894.0" y="381" text-anchor="middle">Read-only</text>
+<rect x="1008" y="326" width="148" height="76" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/><text class="t" x="1082.0" y="359" text-anchor="middle">Admin</text><text class="s" x="1082.0" y="381" text-anchor="middle">Web UI, all APIs</text>
+<path class="thin" d="M970 364H1004"/>
+<text class="s" x="894" y="428" text-anchor="middle">Reads the flags</text><text class="s" x="894" y="448" text-anchor="middle">from the admin server</text><path class="thin" d="M1082 404V446"/>
+<rect x="1008" y="452" width="148" height="52" rx="10" fill="#ffffff" stroke="#d5ddd8" stroke-width="2"/><text class="t" x="1082.0" y="484" text-anchor="middle">Database</text>
+</svg>

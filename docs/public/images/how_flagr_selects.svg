@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 712" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">How Flagr selects a variant</title>
+  <desc id="desc">Flagr first makes sure that the flag is on. Then it examines the segments in sequence. In each segment, it examines the constraint. If the entity does not match, Flagr goes to the next segment. If the entity matches, Flagr stays in this segment: the rollout decides if the entity gets a variant, and the distribution decides which one. If the flag is off, the entity is not in the rollout, or no segment matches, the result is no variant. Example: user 127 in New York matches segment 1, is in the 80 percent rollout, and gets green.</desc>
+  <style>
+    text { fill: #17211c }
+    .h { font-size: 20px; font-weight: 700 }
+    .t { font-size: 17px; font-weight: 700 }
+    .s { font-size: 16px; fill: #56635c }
+    .k { font-size: 14px; font-weight: 700; fill: #56635c }
+    .hot { fill: none; stroke: #0d7d5a; stroke-width: 6; marker-end: url(#hot) }
+    .cold { fill: none; stroke: #8f9c95; stroke-width: 2; marker-end: url(#cold) }
+  </style>
+  <defs>
+    <marker id="hot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0d7d5a"/></marker>
+    <marker id="cold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8f9c95"/></marker>
+  </defs>
+  <rect x="1" y="1" width="1198" height="710" rx="20" fill="#f5f7f5" stroke="#d5ddd8" stroke-width="2"/>
+<rect x="60" y="24" width="230" height="56" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="t" x="175" y="48" text-anchor="middle">User 127</text>
+<text class="s" x="175" y="69" text-anchor="middle">state: NY</text>
+<path class="hot" d="M90 82V108"/>
+<rect x="60" y="114" width="230" height="50" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="t" x="175" y="145" text-anchor="middle">Is the flag on?</text>
+<path class="cold" d="M292 139H336"/>
+<text class="k" x="312" y="130" text-anchor="middle">No</text>
+<rect x="342" y="121" width="210" height="36" rx="18" fill="#56635c" stroke="#56635c" stroke-width="0"/>
+<text class="t" x="447.0" y="145" text-anchor="middle" style="fill:#ffffff">No variant</text>
+<path d="M800 50H850" fill="none" stroke="#0d7d5a" stroke-width="6"/><text class="s" x="864" y="56" text-anchor="start">The path of user 127</text>
+<path d="M800 82H850" fill="none" stroke="#8f9c95" stroke-width="2"/><text class="s" x="864" y="88" text-anchor="start">Other possible paths</text>
+
+<!-- Segment 1: Users in New York -->
+<rect x="40" y="200" width="830" height="200" rx="16" fill="#e4ece8"/>
+<text class="h" x="116" y="231" text-anchor="start">Segment 1: Users in New York</text>
+<rect x="60" y="248" width="230" height="80" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="k" x="76" y="272" text-anchor="start">CONSTRAINT</text>
+<rect x="342" y="248" width="210" height="80" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="k" x="358" y="272" text-anchor="start">ROLLOUT</text>
+<rect x="604" y="248" width="246" height="80" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="k" x="620" y="272" text-anchor="start">DISTRIBUTION</text>
+<text class="t" x="76" y="302" text-anchor="start">state == "NY"</text>
+<text class="t" x="358" y="302" text-anchor="start">80% of the users</text>
+<rect x="620" y="282" width="105.0" height="14" rx="4" fill="#0d7d5a"/><text class="s" x="620" y="316" text-anchor="start">50% green</text>
+<rect x="729.0" y="282" width="105.0" height="14" rx="4" fill="#2f6fb5"/><text class="s" x="729.0" y="316" text-anchor="start">50% blue</text>
+<path class="hot" d="M292 288H336"/>
+<text class="k" x="312" y="278" text-anchor="middle">Yes</text>
+<path class="hot" d="M554 288H598"/>
+<text class="k" x="574" y="278" text-anchor="middle">Yes</text>
+<path class="hot" d="M852 288H922"/>
+<rect x="930" y="260" width="230" height="56" rx="10" fill="#0d7d5a" stroke="#0d7d5a" stroke-width="0"/>
+<text class="h" x="1045" y="294" text-anchor="middle" style="fill:#ffffff">Variant: green</text>
+<path class="cold" d="M447 330V352"/>
+<text class="k" x="460" y="347" text-anchor="start">No</text>
+<rect x="342" y="356" width="210" height="36" rx="18" fill="#56635c" stroke="#56635c" stroke-width="0"/>
+<text class="t" x="447.0" y="380" text-anchor="middle" style="fill:#ffffff">No variant</text>
+
+<!-- Segment 2: All other users -->
+<rect x="40" y="444" width="830" height="148" rx="16" fill="#e4ece8"/>
+<text class="h" x="116" y="475" text-anchor="start">Segment 2: All other users</text>
+<rect x="60" y="492" width="230" height="80" rx="10" fill="#ffffff" stroke="#b8c2bc" stroke-width="2"/>
+<text class="k" x="76" y="516" text-anchor="start">CONSTRAINT</text>
+<rect x="342" y="492" width="210" height="80" rx="10" fill="#ffffff" stroke="#b8c2bc" stroke-width="2"/>
+<text class="k" x="358" y="516" text-anchor="start">ROLLOUT</text>
+<rect x="604" y="492" width="246" height="80" rx="10" fill="#ffffff" stroke="#b8c2bc" stroke-width="2"/>
+<text class="k" x="620" y="516" text-anchor="start">DISTRIBUTION</text>
+<text class="s" x="76" y="538" text-anchor="start">No constraint:</text>
+<text class="s" x="76" y="559" text-anchor="start">all users match</text>
+<text class="t" x="358" y="546" text-anchor="start">100% of the users</text>
+<rect x="620" y="526" width="214.0" height="14" rx="4" fill="#2f6fb5"/><text class="s" x="620" y="560" text-anchor="start">100% blue</text>
+<path class="cold" d="M292 532H336"/>
+<text class="k" x="312" y="522" text-anchor="middle">Yes</text>
+<path class="cold" d="M554 532H598"/>
+<text class="k" x="574" y="522" text-anchor="middle">Yes</text>
+<path class="cold" d="M852 532H922"/>
+<rect x="930" y="504" width="230" height="56" rx="10" fill="#2f6fb5" stroke="#2f6fb5" stroke-width="0"/>
+<text class="h" x="1045" y="538" text-anchor="middle" style="fill:#ffffff">Variant: blue</text>
+<path class="hot" d="M90 166V242"/>
+<text class="k" x="104" y="186" text-anchor="start">Yes</text>
+<path class="cold" d="M90 330V486"/>
+<text class="k" x="104" y="378" text-anchor="start">No: go to the</text>
+<text class="k" x="104" y="396" text-anchor="start">next segment</text>
+<path class="cold" d="M90 574V644"/>
+<text class="k" x="104" y="624" text-anchor="start">If no segment matches</text>
+<rect x="60" y="650" width="230" height="36" rx="18" fill="#56635c" stroke="#56635c" stroke-width="0"/>
+<text class="t" x="175.0" y="674" text-anchor="middle" style="fill:#ffffff">No variant</text>
+</svg>

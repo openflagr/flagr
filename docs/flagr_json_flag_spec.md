@@ -86,6 +86,10 @@ export FLAGR_DB_DBCONNECTIONSTR="https://github_pat_xxxx@raw.githubusercontent.c
 
 Store tokens with narrow read-only scope. Set `chmod 600` on shared env files and rotate tokens regularly.
 
+## Read from another Flagr server
+
+`json_http` can also read the export endpoint of a private Flagr server. The result is a read-only server that follows the private server. Add `?tags=<tag>` to the URL to copy only some flags. Use this pattern for public apps: [Public evaluator](flagr_self_host.md#public-evaluator).
+
 ## JSON format
 
 Root object:

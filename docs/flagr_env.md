@@ -43,7 +43,7 @@ For database-free eval-only mode, set `FLAGR_DB_DBDRIVER` to `json_file` or `jso
 | `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_*` | enabled | Exclude hot paths with `FLAGR_MIDDLEWARE_VERBOSE_LOGGER_EXCLUDE_URLS`. |
 | `FLAGR_MIDDLEWARE_GZIP_ENABLED` | `true` | Enables gzip compression. |
 
-CORS (`FLAGR_CORS_*`) is enabled by default with permissive origins (`*`). Check `env.go` above to restrict it.
+CORS (`FLAGR_CORS_*`) is enabled by default with permissive origins (`*`). Check `env.go` above to restrict it. For browsers on the internet, list your websites in `FLAGR_CORS_ALLOWED_ORIGINS`.
 
 ### Evaluation and cache
 
@@ -60,7 +60,7 @@ Evaluation reads from the in-memory EvalCache, not the database.
 
 After a flag update, `variantKey` can stay blank or stale until the next reload. See [EvalCache freshness](flagr_behavioral_contracts.md#evalcache-freshness).
 
-`json_file` and `json_http` drivers force eval-only mode automatically (`setupEvalOnlyMode` in `pkg/config/config.go`). Setting `FLAGR_EVAL_ONLY_MODE=true` on SQL drivers is also supported but uncommon. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
+`json_file` and `json_http` drivers force eval-only mode automatically (`setupEvalOnlyMode` in `pkg/config/config.go`). SQL drivers do not support `FLAGR_EVAL_ONLY_MODE=true`: Flagr stops at startup. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
 
 #### Built-in context injection
 
@@ -92,6 +92,8 @@ Guide: [Built-in context injection](flagr_injected_context.md).
 ### Authentication
 
 Authentication is off by default. Basic auth and JWT auth can run independently.
+
+> **Warning:** The whitelisted paths and `/metrics` stay open when authentication is on. If the server is on the internet, compare the three [public access options](flagr_self_host.md#public-access).
 
 Minimal basic auth config:
 

@@ -204,7 +204,7 @@ After decoding `json=`, `GET` runs the same `Validate` and `ContextValidate` che
 
 > **Note:** `GET /api/v1/evaluation/batch` injects `@ts*` keys only, not `@http_*` headers. Use `POST /api/v1/evaluation/batch` if your batch rules match HTTP headers. See [Built-in context injection](flagr_injected_context.md).
 
-Review auth whitelists before exposing evaluation endpoints publicly. See [Environment variables](flagr_env.md).
+Before browsers on the internet call Flagr, select one of the three [public access options](flagr_self_host.md#public-access).
 
 ### URL length limit (`FLAGR_EVAL_GET_MAX_URL_BYTES`)
 

@@ -1,47 +1,63 @@
 # Flagr
 
-> Open-source Go service for feature flags, A/B tests, and dynamic configuration.
-> `POST` or `GET /api/v1/evaluation` returns a sticky variant and optional JSON attachment for an entity and context.
+> Flagr is an open-source, self-hosted Go service for feature flags, A/B tests, and dynamic configuration. A company deploys Flagr in its network. Teams and AI agents set the rules in the web UI or the HTTP API. Apps send an entity (such as a user) to `POST /api/v1/evaluation` and get a variant.
 
-Use Flagr when you want a self-hosted control plane instead of a managed SaaS. One flag supports kill switches, progressive rollouts, A/B tests, and runtime config.
+If your task is to deploy, use, or maintain a Flagr server, read the Agent guide first. If your task is to change the Flagr source code, read AGENTS.md first.
 
-## Try it
+## Start here
 
-- Docker: `docker run --rm -p 18000:18000 ghcr.io/openflagr/flagr`
-- Hosted demo (may cold-start): https://try-flagr.onrender.com
-- Source: https://github.com/openflagr/flagr
-- License: Apache-2.0
-
-## Docs
-
-- Get started: https://openflagr.github.io/flagr/
-- Overview: https://openflagr.github.io/flagr/flagr_overview
-- Use cases: https://openflagr.github.io/flagr/flagr_use_cases
-- Integration guide: https://openflagr.github.io/flagr/integration
-- Behavioral contracts: https://openflagr.github.io/flagr/flagr_behavioral_contracts
-- Debug console: https://openflagr.github.io/flagr/flagr_debugging
-- API reference (OpenAPI / ReDoc): https://openflagr.github.io/flagr/api_docs/
-- Self-hosting: https://openflagr.github.io/flagr/flagr_self_host
-- Environment variables: https://openflagr.github.io/flagr/flagr_env
-- JSON flag source (GitOps): https://openflagr.github.io/flagr/flagr_json_flag_spec
-- Built-in context injection: https://openflagr.github.io/flagr/flagr_injected_context
-- Notifications: https://openflagr.github.io/flagr/flagr_notifications
-- Data recorders & A/B analysis: https://openflagr.github.io/flagr/flagr_eval_exposure_pipeline
-- Exposure logging: https://openflagr.github.io/flagr/flagr_exposure
-- Datar analytics: https://openflagr.github.io/flagr/flagr_datar
-- Local development: https://openflagr.github.io/flagr/flagr_development
-- Testing: https://openflagr.github.io/flagr/flagr_testing
-- Contributing: https://openflagr.github.io/flagr/CONTRIBUTING
+- [Agent guide](https://openflagr.github.io/flagr/flagr_agents): Deploy, verify, use, upgrade, back up, and repair a Flagr server. Includes safety rules and commands.
+- [Agent guide (raw Markdown)](https://raw.githubusercontent.com/openflagr/flagr/main/docs/flagr_agents.md): The same guide as plain text.
+- [OpenAPI file](https://openflagr.github.io/flagr/api_docs/swagger.json): All endpoints and schemas. A server also supplies this file at `/swagger.json`.
+- [AGENTS.md](https://github.com/openflagr/flagr/blob/main/AGENTS.md): Instructions to change the Flagr source code.
 
 ## Key facts
 
-- Evaluation assigns a variant. Exposure records that the user saw it.
-- Sticky assignment uses `entityID` and flag config. No per-user state store is required.
-- Optional `variantAttachment` JSON provides dynamic configuration in the evaluation response.
-- Eval-only / GitOps mode loads flags from a JSON file or URL with a read-only UI. Validate JSON files in CI with `flagr-validate`.
-- Built-in context injection adds `@ts*` time keys and configured `@http_*` headers on the server. (`GET /evaluation/batch` adds `@ts*` keys only.)
+- Image: `ghcr.io/openflagr/flagr`. Port: `18000`. API base path: `/api/v1`. Health check: `GET /api/v1/health`.
+- Test server: `docker run --rm -p 127.0.0.1:18000:18000 ghcr.io/openflagr/flagr`. Docker deletes its data when it stops.
+- All settings are environment variables. There is no configuration file.
+- Authentication is off by default. When it is on, the health, evaluation, exposure, and `/metrics` paths stay open.
+- If apps on the internet call Flagr, there are three options: (1) authentication only, (2) a public proxy and a private proxy in front of full servers, (3) the same proxies in front of an evaluation-only server and an admin server. A public proxy must allow only `/api/v1/evaluation` and `/api/v1/evaluation/batch`, and also `/api/v1/exposures` with a rate limit if browsers record exposures. Let the user select.
+- Databases: PostgreSQL and MySQL for production, SQLite for tests. With a JSON file or URL as the source, the server is read-only and writes return HTTP `403`.
+- A new flag is off. Set it to on with `PUT /api/v1/flags/{flagID}/enabled`.
+- The percentages in a distribution must have a sum of 100.
+- A change has an effect after the next refresh (default: 3 seconds). Wait before you verify it.
+- Segments run in rank order. Evaluation stops at the first segment that matches, even if the rollout gives no variant.
+- No `variantKey` in an HTTP `200` response is a normal result. The app must then use its default.
+- The same `entityID` gets the same variant while the flag does not change. Always send an `entityID`.
+- `variantAttachment` contains optional JSON settings for the app. Do not put secrets in it.
+- Evaluation selects a variant. Exposure records that the user saw it. Use exposures to measure A/B tests.
+
+## Deploy and maintain
+
+- [Self-hosting](https://openflagr.github.io/flagr/flagr_self_host): Modes, databases, Kubernetes, TLS, and the production checklist.
+- [Environment variables](https://openflagr.github.io/flagr/flagr_env): All settings and defaults.
+- [JSON flag source](https://openflagr.github.io/flagr/flagr_json_flag_spec): Keep flags in Git, and validate them with `flagr-validate`.
+- [Notifications](https://openflagr.github.io/flagr/flagr_notifications): Webhooks for flag changes.
+- [Public access](https://openflagr.github.io/flagr/flagr_self_host#public-access): Compare the three options, with steps for bare metal, nginx, and the Kubernetes Gateway API.
+- [Endpoint groups](https://openflagr.github.io/flagr/flagr_behavioral_contracts#endpoint-groups): Which paths are open without a sign-in, and which paths a public proxy can allow.
+
+## Connect an app
+
+- [Integration guide](https://openflagr.github.io/flagr/integration): Requests, responses, batch evaluation, and browser requests.
+- [Behavioral contracts](https://openflagr.github.io/flagr/flagr_behavioral_contracts): Rules that each integration can rely on.
+- [Overview](https://openflagr.github.io/flagr/flagr_overview): Flags, variants, segments, constraints, and distributions.
+- [Use cases](https://openflagr.github.io/flagr/flagr_use_cases): Feature flags, A/B tests, and dynamic configuration.
+- [Debug console](https://openflagr.github.io/flagr/flagr_debugging): Find why a user gets a variant.
+- [API reference](https://openflagr.github.io/flagr/api_docs/): The API in a browser.
+- Client libraries: [Go](https://github.com/openflagr/goflagr), [JavaScript](https://github.com/openflagr/jsflagr), [Python](https://github.com/openflagr/pyflagr), [Ruby](https://github.com/openflagr/rbflagr)
+
+## Record data
+
+- [Data recorders and A/B analysis](https://openflagr.github.io/flagr/flagr_eval_exposure_pipeline): Kafka, Kinesis, and Pub/Sub.
+- [Exposure logging](https://openflagr.github.io/flagr/flagr_exposure): Record what users saw.
+- [Datar analytics](https://openflagr.github.io/flagr/flagr_datar): Evaluation counts in the Flagr database.
 
 ## Optional
 
-- Repository: https://github.com/openflagr/flagr
-- DeepWiki: https://deepwiki.com/openflagr/flagr
+- [Built-in context injection](https://openflagr.github.io/flagr/flagr_injected_context): Time and HTTP header values for constraints.
+- [Local development](https://openflagr.github.io/flagr/flagr_development): Build and run the source code.
+- [Testing](https://openflagr.github.io/flagr/flagr_testing): Test commands and rules.
+- [Contributing](https://openflagr.github.io/flagr/CONTRIBUTING): Pull request rules.
+- [Live demo](https://try-flagr.onrender.com): A public server. Do not send private data to it.
+- [Source code](https://github.com/openflagr/flagr): Apache 2.0 license.

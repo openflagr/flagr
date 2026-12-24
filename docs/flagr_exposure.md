@@ -80,6 +80,6 @@ Eval-only mode does not register `POST /api/v1/exposures`. See [Eval-only mode](
 
 `/api/v1/exposures` is on the default auth whitelist (`FLAGR_JWT_AUTH_WHITELIST_PATHS` and `FLAGR_BASIC_AUTH_WHITELIST_PATHS` in `pkg/config/env.go`). Remove it if impressions require authentication.
 
-> **Warning:** An unauthenticated `/api/v1/exposures` endpoint accepts forged impressions. Flagr has no in-process rate limiter for this route. Require auth or rate-limit at your edge.
+> **Warning:** An unauthenticated `/api/v1/exposures` endpoint accepts forged impressions. Flagr has no in-process rate limiter for this route. Require auth or rate-limit at your edge. To publish this path without the admin APIs, see [Public access](flagr_self_host.md#public-access).
 
 Design notes: [`docs/plans/2026-06-25-001-exposure-logging-plan.md`](https://github.com/openflagr/flagr/blob/main/docs/plans/2026-06-25-001-exposure-logging-plan.md).
