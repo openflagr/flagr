@@ -19,7 +19,7 @@
         <img src="https://codecov.io/gh/openflagr/flagr/branch/main/graph/badge.svg?token=iwjv26grrN" alt="Code coverage">
     </a>
     <a href="https://deepwiki.com/openflagr/flagr">
-        <img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki">
+        <img src="https://img.shields.io/badge/Ask-DeepWiki-blue.svg" alt="Ask DeepWiki">
     </a>
 </p>
 
