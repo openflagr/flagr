@@ -64,8 +64,10 @@ Your app branches on `variantKey` and reads optional settings from `variantAttac
 | Run A/B tests and track who saw each version | [Data recorders & A/B analysis](flagr_eval_exposure_pipeline.md), [Exposure logging](flagr_exposure.md) |
 | Change app settings without a redeploy | [Dynamic configuration](flagr_use_cases.md#dynamic-configuration) |
 | Call Flagr from a browser | [GET evaluation](integration.md#get-evaluation-browser-friendly) |
+| Let web and mobile apps on the internet call Flagr | [Public access](flagr_self_host.md#public-access) |
 | Target by time or request headers | [Built-in context injection](flagr_injected_context.md) |
 | Manage flags in Git as JSON | [JSON flag source](flagr_json_flag_spec.md) |
+| Deploy and maintain Flagr with an AI agent | [Agent guide](flagr_agents.md) |
 | Host Flagr in production | [Self-hosting](flagr_self_host.md), [Environment variables](flagr_env.md) |
 
 ## Deploy

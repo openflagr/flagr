@@ -71,9 +71,28 @@ With all [recording gates](#recording-gates) open:
 
 Exposure rows are independent of evaluation rows. See [Recording gates](#recording-gates) and [Exposure logging](flagr_exposure.md).
 
+## Endpoint groups {#endpoint-groups}
+
+**Rule:** Flagr serves all endpoints on one port. Authentication protects the admin group. A proxy can also keep the admin group off the internet. Select one of the three [public access options](flagr_self_host.md#public-access).
+
+| Group | Paths | Needs a sign-in when auth is on (default whitelist) | Allow through a public proxy |
+|-------|-------|------------------------------------|-------------------------|
+| Evaluation | `/api/v1/evaluation`, `/api/v1/evaluation/batch` | No | Yes, if public apps need it |
+| Exposure | `/api/v1/exposures` | No | Only if browsers record exposures. Add a rate limit. |
+| Admin | `/api/v1/flags` and all paths below it, `/api/v1/tags`, `/api/v1/datar/*` | Yes | No |
+| Export | `/api/v1/export/*` | Yes | No. The response contains all targeting rules. |
+| Web UI and API description | `/`, `/static`, `/swagger.json` | Yes, but `/static` is open. `/` is also open when JWT auth uses status `401`. | No |
+| Health | `/api/v1/health` | No | No. Use it in your private network. |
+| Operations | `/metrics` | **No** | No |
+| Operations | `/debug/pprof` | Yes | No |
+
+**Why it matters:** Authentication does not cover all paths. In eval-only mode without authentication, `/api/v1/export/eval_cache/json` is open to all clients. Evaluation responses can also show segment rules when a client sends `enableDebug: true`, unless `FLAGR_EVAL_DEBUG_ENABLED=false`.
+
+Options and proxy examples: [Public access](flagr_self_host.md#public-access). Source: `pkg/config/env.go` (whitelists), `pkg/config/middleware.go`.
+
 ## Eval-only mode {#eval-only}
 
-**Rule:** Setting `FLAGR_DB_DBDRIVER` to `json_file` or `json_http` enables eval-only mode automatically (`setupEvalOnlyMode` in `pkg/config/config.go`). Setting `FLAGR_EVAL_ONLY_MODE=true` on SQL drivers also works but is uncommon.
+**Rule:** Setting `FLAGR_DB_DBDRIVER` to `json_file` or `json_http` enables eval-only mode automatically (`setupEvalOnlyMode` in `pkg/config/config.go`). Do not set `FLAGR_EVAL_ONLY_MODE=true` with a SQL driver. Flagr stops at startup with `failed to create evaluation cache fetcher`. For a read-only server that follows a SQL-backed server, use a [public evaluator](flagr_self_host.md#public-evaluator).
 
 Registered endpoints in eval-only mode:
 

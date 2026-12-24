@@ -182,6 +182,7 @@ export default defineConfig({
         text: "Deploy & configure",
         items: [
           { text: "Self-hosting", link: "/flagr_self_host" },
+          { text: "Agent guide", link: "/flagr_agents" },
           { text: "Environment variables", link: "/flagr_env" },
           {
             text: "JSON flag source (GitOps)",

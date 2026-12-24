@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">How Flagr works</title>
+  <desc id="desc">All parts are in your company network. Step 1: your platform team or an AI agent deploys Flagr and its database. Step 2: people use the web UI, and AI agents use the API, to set the rules. Step 3: your apps send a user to Flagr. Step 4: Flagr returns a variant. Step 5, optional: Flagr sends the results to your data tools.</desc>
+  <style>
+    text { fill: #17211c }
+    .xl { font-size: 30px; font-weight: 700 }
+    .h { font-size: 20px; font-weight: 700 }
+    .t { font-size: 18px; font-weight: 700 }
+    .s { font-size: 16px; fill: #56635c }
+    .m { text-anchor: middle }
+    .w { fill: #ffffff }
+    .green { fill: #0d7d5a }
+    .blue { fill: #2f6fb5 }
+    .gray { fill: #56635c }
+    .panel { fill: #f5f7f5 }
+    .minor { fill: #ffffff; stroke: #d5ddd8; stroke-width: 2 }
+    .main { fill: none; stroke: #0d7d5a; stroke-width: 7; marker-end: url(#big) }
+    .thin { fill: none; stroke: #8f9c95; stroke-width: 2; marker-end: url(#small) }
+  </style>
+  <defs>
+    <marker id="big" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0d7d5a"/></marker>
+    <marker id="small" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8f9c95"/></marker>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="678" rx="20" fill="#f5f7f5" stroke="#d5ddd8" stroke-width="2"/>
+  <text class="s" x="40" y="50">Your company network</text>
+
+  <!-- 1: the parts that you deploy -->
+  <rect x="330" y="30" width="480" height="620" rx="20" fill="#e1eee7" stroke="#0d7d5a" stroke-width="2" stroke-dasharray="8 7"/>
+  <circle class="green" cx="376" cy="70" r="16"/><text class="t m w" x="376" y="76">1</text>
+  <text class="t" x="404" y="76">You deploy this</text>
+  <text class="s" x="780" y="76" text-anchor="end">Platform team or AI agent</text>
+
+  <!-- Flagr -->
+  <rect x="360" y="110" width="420" height="390" rx="16" fill="#ffffff" stroke="#0d7d5a" stroke-width="4"/>
+  <path class="green" d="M360 178V126a16 16 0 0 1 16-16h388a16 16 0 0 1 16 16v52z"/>
+  <text class="xl w" x="386" y="155">Flagr</text>
+  <text class="h" x="386" y="220">Flag: button-color</text>
+  <rect class="green" x="696" y="199" width="58" height="28" rx="14"/><circle cx="740" cy="213" r="10" fill="#ffffff"/>
+  <text class="t m w" x="714" y="219" style="font-size:15px">On</text>
+
+  <rect class="panel" x="386" y="244" width="368" height="112" rx="10"/>
+  <text class="t" x="404" y="274">Users in New York</text>
+  <rect class="green" x="404" y="290" width="164" height="18" rx="4"/><rect class="blue" x="572" y="290" width="164" height="18" rx="4"/>
+  <text class="s" x="404" y="335">50% green</text><text class="s" x="572" y="335">50% blue</text>
+
+  <rect class="panel" x="386" y="368" width="368" height="112" rx="10"/>
+  <text class="t" x="404" y="398">All other users</text>
+  <rect class="blue" x="404" y="414" width="332" height="18" rx="4"/>
+  <text class="s" x="404" y="459">100% blue</text>
+
+  <!-- Database -->
+  <path class="thin" d="M570 502V562"/>
+  <text class="s" x="584" y="538">Keeps the flags</text>
+  <rect class="minor" x="470" y="566" width="200" height="56" rx="10"/>
+  <text class="t m" x="570" y="600">Database</text>
+
+  <!-- 2: set the rules -->
+  <circle class="gray" cx="56" cy="222" r="16"/><text class="t m w" x="56" y="228">2</text>
+  <text class="t" x="84" y="228">Set the rules</text>
+  <rect class="minor" x="40" y="252" width="200" height="70" rx="10"/>
+  <text class="t" x="60" y="282">Your teams</text><text class="s" x="60" y="306">Use the web UI</text>
+  <path class="thin" d="M243 287H354"/>
+  <rect class="minor" x="40" y="336" width="200" height="70" rx="10"/>
+  <text class="t" x="60" y="366">AI agents</text><text class="s" x="60" y="390">Use the API</text>
+  <path class="thin" d="M243 371H354"/>
+
+  <!-- Your apps -->
+  <rect x="950" y="180" width="210" height="250" rx="16" fill="#ffffff" stroke="#0d7d5a" stroke-width="4"/>
+  <text class="xl m" x="1055" y="236" style="font-size:26px">Your apps</text>
+  <text class="s m" x="1055" y="266">Web, mobile, server</text>
+  <rect class="panel" x="974" y="290" width="162" height="116" rx="10"/>
+  <text class="s m" x="1055" y="320">User 127 sees:</text>
+  <rect class="green" x="990" y="338" width="130" height="44" rx="8"/><text class="t m w" x="1055" y="366">Buy now</text>
+
+  <!-- 3 and 4: the main path -->
+  <circle class="green" cx="850" cy="212" r="16"/><text class="t m w" x="850" y="218">3</text><text class="t" x="874" y="218">Ask</text>
+  <text class="s m" x="879" y="246">User 127, NY</text>
+  <path class="main" d="M946 270H792"/>
+  <path class="main" d="M784 336H938"/>
+  <circle class="green" cx="838" cy="372" r="16"/><text class="t m w" x="838" y="378">4</text><text class="t" x="862" y="378">Answer</text>
+  <text class="s m" x="879" y="408">Variant: green</text>
+
+  <!-- 5: record -->
+  <path class="thin" d="M783 466H856a14 14 0 0 1 14 14v100a14 14 0 0 0 14 14h60" stroke-dasharray="6 6"/>
+  <circle class="gray" cx="966" cy="540" r="16"/><text class="t m w" x="966" y="546">5</text>
+  <text class="t" x="994" y="546">Record</text><text class="s" x="1062" y="546">(optional)</text>
+  <rect class="minor" x="950" y="566" width="210" height="56" rx="10"/>
+  <text class="t m" x="1055" y="600">Data tools</text>
+</svg>

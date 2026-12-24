@@ -2,6 +2,8 @@
 
 Flagr is a Go feature flag service with a Vue 3 UI.
 
+This file is for changes to the source code. To deploy, use, or maintain a Flagr server, read [`docs/flagr_agents.md`](docs/flagr_agents.md).
+
 ## Setup and commands
 
 Run `make help` from the repo root for all targets. Setup (Go 1.27+, Node 26+, GNU Make, Windows Git Bash): [`docs/flagr_development.md`](docs/flagr_development.md).
@@ -35,7 +37,7 @@ Do not rely on `make run-ui` alone. It does not lint.
 
 - **Swagger:** Edit `swagger/index.yaml` and referenced files only. Run `make gen`. Never hand-edit `swagger_gen/` (except `configure_flagr.go`).
 - **Ports / processes:** Free `:18000` and `:8080` with `make stop-ui` (`scripts/kill-port.sh`). Never use `pkill` by process name.
-- **Docs:** Code wins when docs and code disagree. Keep cross-cutting rules in `docs/flagr_behavioral_contracts.md` and link there. Preserve `{#slug}` anchors. Update in-repo links and `docs/public/llms.txt` when moving or renaming pages.
+- **Docs:** Code wins when docs and code disagree. Keep cross-cutting rules in `docs/flagr_behavioral_contracts.md` and link there. Preserve `{#slug}` anchors. Update in-repo links and `docs/public/llms.txt` when adding, moving, or renaming pages.
 - **Code layout:** Use medium-sized files grouped by responsibility. Extend existing cohesive files before adding new ones.
 - **No magic numbers:** Use named constants in Go (`http.StatusOK`, test values, durations, percents) and design tokens in CSS/SCSS. Exceptions: `0`, `1`, `-1`, and `:root` declarations.
 - **Git:** Never push directly to `main`. Always open a pull request.
