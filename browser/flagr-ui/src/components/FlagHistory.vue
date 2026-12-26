@@ -20,6 +20,7 @@
                   Snapshot ID: {{ diff.newId }}
                 </el-tag>
                 <copy-link-button
+                  v-if="showCopyLinks"
                   :url="snapshotShareUrl(diff.newId)"
                   aria-label="Copy link to this change"
                   tooltip="Copy link to this change"
@@ -70,6 +71,11 @@ export default {
     flagId: {
       type: [String, Number],
       required: true,
+    },
+    /** Off where the link target can't open: the flag page returns 404 for deleted flags. */
+    showCopyLinks: {
+      type: Boolean,
+      default: true,
     },
   },
   computed: {
