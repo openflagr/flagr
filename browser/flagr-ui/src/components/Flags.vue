@@ -297,7 +297,7 @@
   <el-dialog
     v-model="deletedHistoryVisible"
     :title="deletedHistoryTitle"
-    width="min(900px, 92vw)"
+    width="var(--history-dialog-width)"
     destroy-on-close
   >
     <div
@@ -633,7 +633,7 @@ export default {
   }
 }
 .deleted-flag-history {
-  max-height: 65vh;
+  max-height: var(--history-dialog-max-height);
   overflow-y: auto;
 }
 .create-flag-body {

@@ -56,6 +56,8 @@ body {
   --surface-inset-radius: var(--radius-md);
 
   --content-max-width: 1200px;
+  --history-dialog-width: min(900px, 92vw);
+  --history-dialog-max-height: 65vh;
 
   // --- Constraint grid layout ---
   --constraint-logic-col: 40px;    // IF/AND logic label column
