@@ -105,7 +105,7 @@
       <el-button
         type="primary"
         size="small"
-        :disabled="!newKey"
+        :disabled="!newKey || createInFlight"
         data-testid="create-variant-btn"
         @click.prevent="createVariant"
       >
@@ -133,6 +133,7 @@ export default {
   props: {
     variants: { type: Array as PropType<Variant[]>, required: true },
     readonly: { type: Boolean, default: false },
+    createInFlight: { type: Boolean, default: false },
   },
   emits: [
     'update-variant-key',
@@ -165,12 +166,13 @@ export default {
       if (variant.id != null) delete this.variantDirtyIds[variant.id]
     },
     handleSaveVariant(variant: Variant): void {
-      this.$emit('save-variant', variant)
       this.clearVariantDirty(variant)
+      this.$emit('save-variant', variant, () => this.markVariantDirty(variant))
     },
     createVariant() {
-      this.$emit('create-variant', { key: this.newKey })
-      this.newKey = ''
+      this.$emit('create-variant', { key: this.newKey }, () => {
+        this.newKey = ''
+      })
     },
     onVariantKeyInput(variant: Variant, key: string) {
       this.markVariantDirty(variant)

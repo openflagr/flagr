@@ -275,8 +275,8 @@ export default {
       this.flagDirty = true
     },
     handleSaveFlag() {
-      this.$emit('save-flag')
       this.flagDirty = false
+      this.$emit('save-flag', this.markFlagDirty)
     },
     onUpdateFlag(patch: Partial<FlagView>) {
       this.markFlagDirty()

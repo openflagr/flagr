@@ -31,7 +31,13 @@ import {
   requireVariantId,
   isIdentifiedSegment,
 } from '@/api/types'
-import { confirmAndRunApi, runApi, type ConfirmVm } from '@/helpers/runApi'
+import {
+  confirmAndRunApi,
+  runApi,
+  runCreateApi,
+  type ConfirmVm,
+  type CreateVm,
+} from '@/helpers/runApi'
 import { evalOnlyMode } from '@/helpers/serverMode'
 import { materializeConstraintForApi } from '@/helpers/constraintOperatorSugar'
 import { SNAPSHOT_HIGHLIGHT_MS } from '@/helpers/copyText'
@@ -45,7 +51,7 @@ import {
 
 export const SNAPSHOT_NOT_FOUND_MESSAGE = 'Snapshot not found on this flag'
 
-export interface FlagPageVm extends ConfirmVm {
+export interface FlagPageVm extends ConfirmVm, CreateVm {
   $router: Router
   flagId: string
   flag: FlagView
@@ -135,7 +141,7 @@ export function duplicateFlag(vm: FlagPageVm): void {
   })
 }
 
-export function putFlag(vm: FlagPageVm): void {
+export function putFlag(vm: FlagPageVm, onFailure?: () => void): void {
   const f = vm.flag
   runApi(
     vm,
@@ -146,7 +152,11 @@ export function putFlag(vm: FlagPageVm): void {
       entityType: f.entityType || '',
       notes: f.notes || '',
     }),
-    { successMessage: 'Flag updated', onSuccess: () => syncEvalContextFromFlag(vm) },
+    {
+      successMessage: 'Flag updated',
+      onSuccess: () => syncEvalContextFromFlag(vm),
+      onFailure,
+    },
   )
 }
 
@@ -202,11 +212,16 @@ export function deleteTag(vm: FlagPageVm, tag: Tag): void {
   )
 }
 
-export function handleCreateVariant(vm: FlagPageVm, { key }: { key: string }): void {
-  runApi(vm, crudApi.createVariant(vm.flagId, key), {
+export function handleCreateVariant(
+  vm: FlagPageVm,
+  { key }: { key: string },
+  onCreated?: () => void,
+): void {
+  runCreateApi(vm, () => crudApi.createVariant(vm.flagId, key), {
     successMessage: 'new variant created',
     onSuccess: (variant) => {
       vm.flag.variants = [...vm.flag.variants, variant]
+      onCreated?.()
     },
   })
 }
@@ -225,9 +240,10 @@ export function handleVariantAttachmentChange(
   variant.attachmentValid = valid
 }
 
-export function putVariant(vm: FlagPageVm, variant: Variant): void {
+export function putVariant(vm: FlagPageVm, variant: Variant, onFailure?: () => void): void {
   if (variant.attachmentValid === false) {
     vm.$message.error('variant attachment is not valid')
+    onFailure?.()
     return
   }
   let attachment: PutVariantBody['attachment']
@@ -245,7 +261,7 @@ export function putVariant(vm: FlagPageVm, variant: Variant): void {
       key: variant.key,
       attachment,
     }),
-    { successMessage: 'variant updated' },
+    { successMessage: 'variant updated', onFailure },
   )
 }
 
@@ -272,7 +288,7 @@ export function deleteVariant(vm: FlagPageVm, variant: Variant): void {
 }
 
 export function createSegment(vm: FlagPageVm): void {
-  runApi(vm, crudApi.createSegment(vm.flagId, vm.newSegment), {
+  runCreateApi(vm, () => crudApi.createSegment(vm.flagId, vm.newSegment), {
     successMessage: 'new segment created',
     onSuccess: (segment) => {
       const normalized = normalizeSegment(segment)
@@ -283,14 +299,14 @@ export function createSegment(vm: FlagPageVm): void {
   })
 }
 
-export function putSegment(vm: FlagPageVm, segment: Segment): void {
+export function putSegment(vm: FlagPageVm, segment: Segment, onFailure?: () => void): void {
   runApi(
     vm,
     crudApi.updateSegment(vm.flagId, requireSegmentId(segment), {
       description: segment.description,
       rolloutPercent: parseInt(String(segment.rolloutPercent), 10),
     }),
-    { successMessage: 'segment updated' },
+    { successMessage: 'segment updated', onFailure },
   )
 }
 
@@ -310,9 +326,14 @@ export function deleteSegment(vm: FlagPageVm, segment: Segment): void {
   )
 }
 
-export function handleReorderSegments(vm: FlagPageVm, segments: Segment[]): void {
+export function handleReorderSegments(
+  vm: FlagPageVm,
+  segments: Segment[],
+  onFailure?: () => void,
+): void {
   runApi(vm, crudApi.reorderSegments(vm.flagId, pluckSegmentIds(segments)), {
     successMessage: 'segment reordered',
+    onFailure,
   })
 }
 
@@ -349,16 +370,18 @@ export function handleUpdateSegmentField(
 export function createConstraint(
   vm: FlagPageVm,
   { segment, constraint }: { segment: Segment; constraint: Constraint },
+  onCreated?: () => void,
 ): void {
   const c = materializeConstraintForApi({
     ...constraint,
     property: constraint.property.trim(),
     value: constraint.value.trim(),
   })
-  runApi(vm, crudApi.createConstraint(vm.flagId, requireSegmentId(segment), c), {
+  runCreateApi(vm, () => crudApi.createConstraint(vm.flagId, requireSegmentId(segment), c), {
     successMessage: 'new constraint created',
     onSuccess: (created) => {
       segment.constraints = [...(segment.constraints ?? []), created]
+      onCreated?.()
     },
   })
 }
@@ -366,6 +389,7 @@ export function createConstraint(
 export function putConstraint(
   vm: FlagPageVm,
   { segment, constraint }: { segment: Segment; constraint: Constraint },
+  onFailure?: () => void,
 ): void {
   const prepared = materializeConstraintForApi({
     ...constraint,
@@ -383,7 +407,7 @@ export function putConstraint(
       requireConstraintId(constraint),
       constraint,
     ),
-    { successMessage: 'constraint updated' },
+    { successMessage: 'constraint updated', onFailure },
   )
 }
 
@@ -438,6 +462,7 @@ export function handleEditDistribution(vm: FlagPageVm, segment: Segment): void {
 export function handleSaveDistribution(
   vm: FlagPageVm,
   draft: Record<string, DistributionDraft>,
+  onFailure?: () => void,
 ): void {
   const distributions: Distribution[] = Object.values(draft)
     .filter((d) => d.percent !== 0)
@@ -450,6 +475,7 @@ export function handleSaveDistribution(
       segment.distributions = data
       vm.dialogEditDistributionOpen = false
     },
+    onFailure,
   })
 }
 
@@ -577,6 +603,7 @@ export function mountFlagPage(vm: FlagPageVm, routeQuery?: Record<string, unknow
   vm.dialogCreateSegmentOpen = false
   vm.selectedSegment = null
   vm.duplicateInFlight = false
+  vm.createInFlight = false
 
   // No onFailure that sets `loaded`: the Flag.vue evalOnlyMode watcher relies
   // on `loaded` staying false to re-run this mount after a late /health.

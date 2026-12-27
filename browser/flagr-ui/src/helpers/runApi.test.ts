@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiHttpError } from '@/api/errors'
 import { err, ok } from '@/api/result'
-import type { ConfirmVm, RunApiVm } from './runApi'
-import { confirmAndRunApi, runApi } from './runApi'
+import type { ConfirmVm, CreateVm, RunApiVm } from './runApi'
+import { confirmAndRunApi, runApi, runCreateApi } from './runApi'
 
 function testVm(overrides: Partial<RunApiVm> = {}): RunApiVm {
   return {
@@ -54,6 +54,27 @@ describe('runApi', () => {
     await vi.waitFor(() => {
       expect(onSuccess).toHaveBeenCalledWith({ id: 1 })
     })
+  })
+})
+
+describe('runCreateApi', () => {
+  it.each([
+    { name: 'success', result: ok({ id: 1 }) },
+    { name: 'failure', result: err(new ApiHttpError(500, 'boom')) },
+  ])('ignores a second call until the first settles with $name', async ({ result }) => {
+    const vm: CreateVm = { ...testVm(), createInFlight: false }
+    const { promise, resolve } = Promise.withResolvers<typeof result>()
+    const request = vi.fn(() => promise)
+
+    runCreateApi(vm, request)
+    runCreateApi(vm, request)
+    expect(request).toHaveBeenCalledOnce()
+    expect(vm.createInFlight).toBe(true)
+
+    resolve(result)
+    await vi.waitFor(() => expect(vm.createInFlight).toBe(false))
+    runCreateApi(vm, request)
+    expect(request).toHaveBeenCalledTimes(2)
   })
 })
 
