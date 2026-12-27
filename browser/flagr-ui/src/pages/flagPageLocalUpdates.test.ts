@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as crudApi from '@/api/crud'
-import { ok } from '@/api/result'
+import { ApiHttpError } from '@/api/errors'
+import type { Distribution } from '@/api/types'
+import { err, ok, type ApiResult } from '@/api/result'
 import {
   deleteConstraint,
   deleteSegment,
   deleteTag,
   deleteVariant,
   handleCreateTag,
+  handleEditDistribution,
+  handleSaveDistribution,
   type FlagPageVm,
 } from './flagPage'
 
@@ -16,6 +20,7 @@ vi.mock('@/api/crud', () => ({
   deleteVariant: vi.fn(),
   deleteSegment: vi.fn(),
   deleteConstraint: vi.fn(),
+  putSegmentDistributions: vi.fn(),
 }))
 
 describe('local updates after deletes and tag creation', () => {
@@ -64,7 +69,27 @@ describe('local updates after deletes and tag creation', () => {
     vi.mocked(crudApi.createTag).mockResolvedValue(ok(tag))
     const vm = editedVm()
     handleCreateTag(vm, { value: 'new' })
+    handleCreateTag(vm, { value: 'new' })
     await vi.waitFor(() => expect(vm.flag.tags).toContainEqual(tag))
     expect(vm.allTags).toEqual([{ id: 1, value: 't' }, tag])
+    expect(crudApi.createTag).toHaveBeenCalledOnce()
+  })
+
+  it.each<{ name: string; result: ApiResult<Distribution[]> }>([
+    { name: 'success', result: ok([]) },
+    { name: 'failure', result: err(new ApiHttpError(500, 'boom')) },
+  ])('a late distribution $name leaves a dialog opened later alone', async ({ result }) => {
+    vi.mocked(crudApi.putSegmentDistributions).mockResolvedValue(result)
+    const vm = editedVm()
+    const [first, second] = vm.flag.segments!
+    const onFailure = vi.fn()
+    handleEditDistribution(vm, first)
+    handleSaveDistribution(vm, {}, onFailure)
+    handleEditDistribution(vm, second)
+
+    const message = result.ok ? vm.$message.success : vm.$message.error
+    await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
+    expect(vm.dialogEditDistributionOpen).toBe(true)
+    expect(onFailure).not.toHaveBeenCalled()
   })
 })

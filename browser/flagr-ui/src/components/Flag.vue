@@ -100,7 +100,7 @@
             @update-flag="(p) => flagPage.handleUpdateFlag(page, p)"
             @toggle-notes="showMdEditor = !showMdEditor"
             @delete-tag="(tag) => flagPage.deleteTag(page, tag)"
-            @create-tag="(p) => flagPage.handleCreateTag(page, p)"
+            @create-tag="(p, onCreated) => flagPage.handleCreateTag(page, p, onCreated)"
             @cancel-create-tag="flagPage.handleCancelCreateTag(page)"
             @show-tag-input="flagPage.handleShowTagInput(page)"
           />

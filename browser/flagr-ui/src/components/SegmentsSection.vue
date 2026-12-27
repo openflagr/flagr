@@ -409,7 +409,8 @@ export default {
         segment: element,
         constraint: { operator: c.operator, property: c.property, value: c.value },
       }, () => {
-        this.newConstraints[id] = emptyNewConstraintDraft()
+        // An edit made while the request was in flight replaced the draft. Keep it.
+        if (this.newConstraints[id] === c) this.newConstraints[id] = emptyNewConstraintDraft()
       })
     },
   },

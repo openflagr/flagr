@@ -76,6 +76,16 @@ describe('runCreateApi', () => {
     runCreateApi(vm, request)
     expect(request).toHaveBeenCalledTimes(2)
   })
+
+  it('does not release the guard of a create on the next flag', async () => {
+    const vm: CreateVm = { ...testVm({ flagPageLoadGen: 1 }), createInFlight: false }
+    runCreateApi(vm, () => Promise.resolve(ok({ id: 1 })), { successMessage: 'done' })
+    vm.flagPageLoadGen = 2
+    vm.createInFlight = true
+
+    await vi.waitFor(() => expect(vm.$message.success).toHaveBeenCalledOnce())
+    expect(vm.createInFlight).toBe(true)
+  })
 })
 
 describe('confirmAndRunApi', () => {

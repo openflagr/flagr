@@ -54,6 +54,7 @@ describe('mountFlagPage', () => {
   it('resets route-local state and bumps flagPageLoadGen', () => {
     const vm = minimalVm({
       flagPageLoadGen: 3,
+      createInFlight: true,
       activeTab: FLAG_TAB_HISTORY,
       pendingSnapshotScrollId: 9,
     })
@@ -72,6 +73,7 @@ describe('mountFlagPage', () => {
     expect(vm.dialogCreateSegmentOpen).toBe(false)
     expect(vm.selectedSegment).toBeNull()
     expect(vm.duplicateInFlight).toBe(false)
+    expect(vm.createInFlight).toBe(false)
   })
 })
 

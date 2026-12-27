@@ -170,8 +170,11 @@ export default {
       this.$emit('save-variant', variant, () => this.markVariantDirty(variant))
     },
     createVariant() {
-      this.$emit('create-variant', { key: this.newKey }, () => {
-        this.newKey = ''
+      const key = this.newKey
+      if (!key) return
+      this.$emit('create-variant', { key }, () => {
+        // Keep a key typed while the request was in flight.
+        if (this.newKey === key) this.newKey = ''
       })
     },
     onVariantKeyInput(variant: Variant, key: string) {

@@ -642,14 +642,43 @@ test.describe('Flag detail page', () => {
     await expect(propInput).toHaveValue('region')
   })
 
+  test('creating a variant keeps a key typed while the request is in flight', async ({ page }) => {
+    flag = await createFlag()
+    const { promise: held, resolve: release } = Promise.withResolvers<void>()
+    await page.route(`**/flags/${flag.id}/variants`, async (route) => {
+      await held
+      await route.fallback()
+    })
+    await page.goto(`/#/flags/${flag.id}`)
+    const input = page.locator('input[data-testid="new-variant-input"]')
+    const createBtn = page.locator('[data-testid="create-variant-btn"]')
+    await input.fill('first')
+    await createBtn.click()
+    await expect(createBtn).toBeDisabled()
+    await input.fill('second')
+    release()
+    await expect(createBtn).toBeEnabled()
+    await expect(input).toHaveValue('second')
+  })
+
   test('double-clicking create segment creates one segment', async ({ page }) => {
     flag = await createFlag()
+    // Hold the first request so the dialog is still open for the second click.
+    let posts = 0
+    const { promise: held, resolve: release } = Promise.withResolvers<void>()
+    await page.route(`**/flags/${flag.id}/segments`, async (route) => {
+      posts++
+      await held
+      await route.fallback()
+    })
     await page.goto(`/#/flags/${flag.id}`)
     await page.locator('[data-testid="open-new-segment-btn"]').click()
     await page.locator('[data-testid="new-segment-desc-input"]').fill('once')
     await page.locator('[data-testid="create-segment-btn"]').dblclick()
+    release()
     await expect(page.locator('.el-dialog')).not.toBeVisible({ timeout: 5000 })
     await page.waitForLoadState('networkidle')
+    expect(posts).toBe(1)
     expect((await getFlag(flag.id!)).segments).toHaveLength(1)
   })
 

@@ -173,9 +173,13 @@ export function handleUpdateFlag(vm: FlagPageVm, patch: Partial<FlagView>): void
   Object.assign(vm.flag, patch)
 }
 
-export function handleCreateTag(vm: FlagPageVm, { value }: { value: string }): void {
+export function handleCreateTag(
+  vm: FlagPageVm,
+  { value }: { value: string },
+  onCreated?: () => void,
+): void {
   vm.newTag.value = value
-  runApi(vm, crudApi.createTag(vm.flagId, value), {
+  runCreateApi(vm, () => crudApi.createTag(vm.flagId, value), {
     successMessage: 'new tag created',
     onSuccess: (tag) => {
       vm.newTag = { ...DEFAULT_TAG }
@@ -183,6 +187,7 @@ export function handleCreateTag(vm: FlagPageVm, { value }: { value: string }): v
         if (!tags.some((t) => t.value === tag.value)) tags.push(tag)
       }
       vm.tagInputVisible = false
+      onCreated?.()
     },
   })
 }
@@ -469,13 +474,18 @@ export function handleSaveDistribution(
     .map((d) => ({ percent: d.percent, variantID: d.variantID, variantKey: d.variantKey }))
   const segment = vm.selectedSegment
   if (!isIdentifiedSegment(segment)) return
+  // Each opening of the dialog gets a new draft, so a late response must not touch a later opening.
+  const openedDraft = vm.distributionDraft
+  const isSameOpening = () => vm.distributionDraft === openedDraft
   runApi(vm, crudApi.putSegmentDistributions(vm.flagId, segment.id, distributions), {
     successMessage: 'distributions updated',
     onSuccess: (data) => {
       segment.distributions = data
-      vm.dialogEditDistributionOpen = false
+      if (isSameOpening()) vm.dialogEditDistributionOpen = false
     },
-    onFailure,
+    onFailure: () => {
+      if (isSameOpening()) onFailure?.()
+    },
   })
 }
 

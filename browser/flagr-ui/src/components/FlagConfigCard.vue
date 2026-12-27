@@ -153,8 +153,8 @@
               :fetch-suggestions="queryTags"
               style="width: 150px;"
               data-testid="new-tag-input"
-              @select="() => $emit('create-tag', { value: newTagValue })"
-              @keyup.enter="() => $emit('create-tag', { value: newTagValue })"
+              @select="createTag"
+              @keyup.enter="createTag"
               @keyup.esc="cancelCreateTag"
             />
             <el-button
@@ -288,6 +288,11 @@ export default {
           tag.value.toLowerCase().includes(queryString.toLowerCase()),
         ),
       )
+    },
+    createTag() {
+      this.$emit('create-tag', { value: this.newTagValue }, () => {
+        this.newTagValue = ''
+      })
     },
     cancelCreateTag() {
       this.newTagValue = ''
