@@ -209,6 +209,20 @@ test.describe('Flag detail page', () => {
     expect(updated.segments?.map((s) => s.id)).toEqual([seg.id])
   })
 
+  test('deleting a segment keeps other unsaved edits', async ({ page }) => {
+    flag = await createFlag()
+    await createSegment(flag.id!, 'seg')
+    await page.goto(`/#/flags/${flag.id}`)
+    const descInput = page.locator('input[data-testid="flag-desc-input"]')
+    await descInput.fill('unsaved edit')
+    await page.locator('[data-testid="delete-segment-btn"]').click()
+    await page.locator('.el-message-box .el-button--primary').click()
+    await expect(page.locator('[data-testid="delete-segment-btn"]')).toHaveCount(0)
+    await page.waitForLoadState('networkidle')
+    await expect(descInput).toHaveValue('unsaved edit')
+    expect((await getFlag(flag.id!)).segments ?? []).toHaveLength(0)
+  })
+
   test('existing constraints are displayed', async ({ page }) => {
     flag = await createFlag()
     const seg = await createSegment(flag.id, `cstr-${Date.now()}`)

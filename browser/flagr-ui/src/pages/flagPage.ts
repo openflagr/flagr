@@ -101,15 +101,10 @@ function showDuplicateSuccessToast(vm: FlagPageVm, cloneId: number): void {
 }
 
 
-export function reloadFlag(vm: FlagPageVm): void {
-  runApi(vm, crudApi.getFlag(vm.flagId), {
-    onSuccess: (data) => {
-      vm.flag = normalizeFlag(data)
-      vm.loaded = true
-    },
-  })
+/** Deletes remove the item locally: reloading the flag would discard other unsaved edits. */
+function withoutId<T extends { id?: number }>(items: T[] | undefined, id: number): T[] {
+  return (items ?? []).filter((item) => item.id !== id)
 }
-
 
 export function deleteFlag(vm: FlagPageVm): void {
   const id = vm.flagId
@@ -171,15 +166,14 @@ export function handleUpdateFlag(vm: FlagPageVm, patch: Partial<FlagView>): void
 
 export function handleCreateTag(vm: FlagPageVm, { value }: { value: string }): void {
   vm.newTag.value = value
-  runApi(vm, crudApi.createTagAndRefreshAllTags(vm.flagId, value), {
+  runApi(vm, crudApi.createTag(vm.flagId, value), {
     successMessage: 'new tag created',
-    onSuccess: ({ tag, allTags }) => {
+    onSuccess: (tag) => {
       vm.newTag = { ...DEFAULT_TAG }
-      if (!vm.flag.tags.some((t) => t.value === tag.value)) {
-        vm.flag.tags.push(tag)
+      for (const tags of [vm.flag.tags, vm.allTags]) {
+        if (!tags.some((t) => t.value === tag.value)) tags.push(tag)
       }
       vm.tagInputVisible = false
-      vm.allTags = allTags
     },
   })
 }
@@ -199,12 +193,11 @@ export function deleteTag(vm: FlagPageVm, tag: Tag): void {
   confirmAndRunApi(
     vm,
     `Are you sure you want to delete tag #${tag.value}`,
-    () => crudApi.deleteTagAndReload(flagId, tagId),
+    () => crudApi.deleteTag(flagId, tagId),
     {
       successMessage: 'tag deleted',
-      onSuccess: ({ flag, allTags }) => {
-        vm.flag = normalizeFlag(flag)
-        vm.allTags = allTags
+      onSuccess: () => {
+        vm.flag.tags = withoutId(vm.flag.tags, tagId)
       },
     },
   )
@@ -272,7 +265,9 @@ export function deleteVariant(vm: FlagPageVm, variant: Variant): void {
     () => crudApi.deleteVariant(flagId, variantId),
     {
       successMessage: 'variant deleted',
-      onSuccess: () => reloadFlag(vm),
+      onSuccess: () => {
+        vm.flag.variants = withoutId(vm.flag.variants, variantId)
+      },
     },
   )
 }
@@ -309,7 +304,9 @@ export function deleteSegment(vm: FlagPageVm, segment: Segment): void {
     () => crudApi.deleteSegment(flagId, segmentId),
     {
       successMessage: 'segment deleted',
-      onSuccess: () => reloadFlag(vm),
+      onSuccess: () => {
+        vm.flag.segments = withoutId(vm.flag.segments, segmentId)
+      },
     },
   )
 }
@@ -404,7 +401,9 @@ export function deleteConstraint(
     () => crudApi.deleteConstraint(flagId, segmentId, constraintId),
     {
       successMessage: 'constraint deleted',
-      onSuccess: () => reloadFlag(vm),
+      onSuccess: () => {
+        segment.constraints = withoutId(segment.constraints, constraintId)
+      },
     },
   )
 }
