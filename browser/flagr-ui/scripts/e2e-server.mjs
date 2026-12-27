@@ -27,6 +27,11 @@ const DELETE_RETRY_MS = 100
 // returns SQLITE_BUSY without waiting when a transaction upgrades from read to write.
 const SQLITE_OPTIONS = '?_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_txlock=immediate'
 
+// Settings from the developer's shell or .env files must not change the test results.
+for (const name of Object.keys(process.env)) {
+  if (/^(FLAGR|VITE)_/.test(name)) delete process.env[name]
+}
+
 const log = (message) => console.error(`e2e-server: ${message}`)
 
 let runDir
@@ -64,7 +69,6 @@ function startBackend() {
       ...process.env,
       FLAGR_DB_DBDRIVER: 'sqlite3',
       FLAGR_DB_DBCONNECTIONSTR: join(runDir, 'flagr.sqlite') + SQLITE_OPTIONS,
-      FLAGR_LOGRUS_LEVEL: 'info', // The bound address below is logged at info level.
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -87,6 +91,7 @@ function startBackend() {
 async function startFrontend(backendUrl) {
   const vite = await createServer({
     root: UI_DIR,
+    envDir: false,
     configFile: join(UI_DIR, 'vite.config.mjs'),
     // `make run-ui` in the same worktree uses the default cache.
     cacheDir: join(UI_DIR, 'node_modules/.vite-e2e'),
@@ -112,9 +117,10 @@ async function startFrontend(backendUrl) {
   return `http://${HOST}:${vite.httpServer.address().port}`
 }
 
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(0))
+const quit = () => process.exit(0)
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, quit)
 // Playwright holds the other end of stdin, so this also fires if Playwright is killed.
-process.stdin.on('end', () => process.exit(0)).on('error', () => process.exit(0)).resume()
+process.stdin.on('end', quit).on('error', quit).resume()
 
 try {
   const backendUrl = await startBackend()
