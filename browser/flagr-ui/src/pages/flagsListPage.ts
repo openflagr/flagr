@@ -125,23 +125,26 @@ export function fetchDeletedFlags(vm: FlagsListVm): void {
   })
 }
 
+/** Only the latest opening may update the history dialog, even when the same flag is reopened. */
+let latestHistoryOpen = 0
+
 /** Show a deleted flag's history without restoring it. */
 export function openDeletedFlagHistory(vm: FlagsListVm, row: Flag): void {
+  const open = ++latestHistoryOpen
   const flagId = requireFlagId(row)
   vm.deletedHistoryFlag = row
   vm.deletedHistorySnapshots = []
   vm.deletedHistoryLoaded = false
   vm.deletedHistoryVisible = true
-  // A slow response must not land in the dialog of a flag opened later.
-  const isCurrent = () => vm.deletedHistoryFlag?.id === flagId
   runApi(vm, crudApi.listFlagSnapshots(flagId), {
     onSuccess: (snapshots) => {
-      if (!isCurrent()) return
+      if (open !== latestHistoryOpen) return
       vm.deletedHistorySnapshots = snapshots
       vm.deletedHistoryLoaded = true
     },
     onFailure: () => {
-      if (isCurrent()) vm.deletedHistoryVisible = false
+      if (open !== latestHistoryOpen) return
+      vm.deletedHistoryVisible = false
     },
   })
 }

@@ -165,6 +165,22 @@ describe('openDeletedFlagHistory', () => {
     expect(vm.deletedHistorySnapshots).toEqual(snapshotsOf(flagB))
   })
 
+  it('stays open when an earlier request for the same flag fails after reopening', async () => {
+    const first = Promise.withResolvers<ApiResult<FlagSnapshot[]>>()
+    vi.mocked(crudApi.listFlagSnapshots)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(ok(snapshotsOf(flagA)))
+    const vm = listVm()
+    openDeletedFlagHistory(vm, flagA)
+    vm.deletedHistoryVisible = false
+    openDeletedFlagHistory(vm, flagA)
+    await flush()
+    first.resolve(err(new ApiHttpError(500, 'boom')))
+    await flush()
+    expect(vm.deletedHistoryVisible).toBe(true)
+    expect(vm.deletedHistorySnapshots).toEqual(snapshotsOf(flagA))
+  })
+
   it('closes the dialog and reports an error when loading fails', async () => {
     vi.mocked(crudApi.listFlagSnapshots).mockResolvedValue(err(new ApiHttpError(500, 'boom')))
     const vm = listVm()
