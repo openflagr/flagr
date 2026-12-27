@@ -387,6 +387,33 @@ test.describe('Flag detail page', () => {
     await expect(page.locator('.snapshot-container').first()).toBeVisible({ timeout: 5000 })
   })
 
+  test('history shows a summary with a collapsed full diff in each entry', async ({ page }) => {
+    flag = await createFlagWithVariants()
+    const description = `summary-${Date.now()}`
+    const putResp = await page.request.put(`${API}/flags/${flag.id}`, {
+      data: { description, key: flag.key || '', dataRecordsEnabled: false, entityType: '', notes: '' },
+    })
+    expect(putResp.ok()).toBeTruthy()
+
+    await page.goto(`/#/flags/${flag.id}?tab=history`)
+    const latest = page.locator('.snapshot-container').first()
+    const summary = latest.locator('.change-groups')
+    await expect(summary.locator('del')).toHaveText(flag.description, { timeout: 10000 })
+    await expect(summary.locator('ins')).toHaveText(description)
+    await expect(page.locator('pre.diff:visible')).toHaveCount(0)
+
+    // Opening one entry leaves the others collapsed and its summary in place.
+    await latest.getByText('Show full diff').click()
+    await expect(latest.locator('pre.diff')).toBeVisible()
+    await expect(latest.locator('pre.diff')).toContainText('updatedAt')
+    await expect(page.locator('pre.diff:visible')).toHaveCount(1)
+    await expect(summary).toBeVisible()
+
+    await latest.getByText('Hide full diff').click()
+    await expect(latest.locator('pre.diff')).toBeHidden()
+    await expect(latest.getByText('Show full diff')).toBeVisible()
+  })
+
   test('copy flag URL and deep-link to a history snapshot', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     flag = await createFlagWithVariants()
@@ -415,6 +442,8 @@ test.describe('Flag detail page', () => {
     const snapCard = page.locator(`[data-testid="snapshot-${snapshotId}"]`)
     await expect(snapCard).toBeVisible({ timeout: 10000 })
     await expect(snapCard).toHaveClass(/snapshot-container--highlight/)
+    await expect(snapCard.locator('pre.diff')).toBeVisible()
+    await expect(page.locator('pre.diff:visible')).toHaveCount(1)
 
     await page.locator(`[data-testid="copy-snapshot-url-btn-${snapshotId}"]`).click()
     const snapClip = await page.evaluate(() => navigator.clipboard.readText())

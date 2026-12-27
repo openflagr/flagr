@@ -59,7 +59,7 @@ test.describe('Flags list page', () => {
     const history = page.locator('[data-testid="deleted-flag-history"]')
     // One entry for the creation, one for the deletion.
     await expect(history.locator('.snapshot-container')).toHaveCount(2)
-    await expect(history).toContainText(flag.description)
+    await expect(history.locator('.change-groups')).toContainText(flag.description)
     // Copied links open the flag page, which can't load a deleted flag.
     await expect(history.locator('[data-testid^="copy-snapshot-url-btn-"]')).toHaveCount(0)
 

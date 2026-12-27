@@ -42,12 +42,19 @@
           </div>
         </div>
       </template>
-      <!-- eslint-disable vue/no-v-html -- sanitized via xss() in getDiff -->
-      <pre
-        class="diff"
-        v-html="diff.flagDiff"
-      />
-      <!-- eslint-enable vue/no-v-html -->
+      <flag-change-summary :groups="diff.changes" />
+      <details class="full-diff">
+        <summary>
+          <span class="label-closed">Show full diff</span>
+          <span class="label-open">Hide full diff</span>
+        </summary>
+        <!-- eslint-disable vue/no-v-html -- sanitized via xss() in getDiff -->
+        <pre
+          class="diff"
+          v-html="diff.flagDiff"
+        />
+        <!-- eslint-enable vue/no-v-html -->
+      </details>
     </el-card>
   </div>
 </template>
@@ -57,12 +64,14 @@ import xss from 'xss'
 import { diffJson, convertChangesToXML } from 'diff'
 import { DArrowRight } from '@element-plus/icons-vue'
 import CopyLinkButton from '@/components/CopyLinkButton.vue'
+import FlagChangeSummary from '@/components/FlagChangeSummary.vue'
+import { summarizeFlagChanges } from '@/helpers/flagChanges'
 import { flagSnapshotUrl, snapshotElementId } from '@/helpers/shareLinks'
 import type { Flag, FlagHistoryDiffRow, FlagSnapshot } from '@/api/types'
 
 export default {
   name: 'FlagHistory',
-  components: { DArrowRight, CopyLinkButton },
+  components: { DArrowRight, CopyLinkButton, FlagChangeSummary },
   props: {
     snapshots: {
       type: Array as () => FlagSnapshot[],
@@ -89,6 +98,7 @@ export default {
           updatedBy: snapshots[i].updatedBy,
           newId: snapshots[i].id,
           oldId: snapshots[i + 1].id || 'NULL',
+          changes: summarizeFlagChanges(snapshots[i].flag, this.snapshots[i + 1]?.flag),
           flagDiff: this.getDiff(snapshots[i].flag, snapshots[i + 1].flag),
         })
       }
@@ -114,6 +124,22 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.full-diff {
+  margin-top: var(--space-xs);
+  summary {
+    width: fit-content;
+    font-size: var(--font-size-body-sm);
+    color: var(--el-color-primary);
+    cursor: pointer;
+  }
+  &[open] summary {
+    margin-bottom: var(--space-2xs);
+  }
+  &[open] .label-closed,
+  &:not([open]) .label-open {
+    display: none;
+  }
+}
 .snapshot-header {
   display: flex;
   align-items: center;

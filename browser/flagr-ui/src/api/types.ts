@@ -1,5 +1,7 @@
 /** Mirrors swagger_gen/models — UI uses relaxed optionality for JSON payloads. */
 
+import type { FlagChangeGroup } from '@/helpers/flagChanges'
+
 export interface Tag {
   id?: number
   value: string
@@ -244,5 +246,6 @@ export interface FlagHistoryDiffRow {
   updatedBy?: string
   newId: number
   oldId: number | 'NULL'
+  changes: FlagChangeGroup[]
   flagDiff: string
 }
