@@ -56,16 +56,16 @@ type EvalCache struct {
 	// configured file or HTTP endpoint.
 	fetcher evalCacheFetcher
 
-	// lastSnapshotVersion is the snapshot version read before the last successful
+	// lastSumOfNewestSnapshotIDs is the sum read before the last successful
 	// reload. The cache short-circuits when this hasn't changed, because every
 	// API mutation that affects eval data creates a snapshot.
 	// A value > 0 indicates at least one successful load has occurred.
-	lastSnapshotVersion uint64
+	lastSumOfNewestSnapshotIDs uint64
 }
 
-// snapshotVersionWindow is how many of the newest snapshots getSnapshotVersion sums.
+// newestSnapshotIDsToSum is how many of the newest snapshots getSumOfNewestSnapshotIDs sums.
 // A mutation is missed only if this many newer ones commit while it is still open.
-const snapshotVersionWindow = 100
+const newestSnapshotIDsToSum = 100
 
 // GetEvalCache gets the EvalCache
 var GetEvalCache = func() *EvalCache {
@@ -180,14 +180,14 @@ func (ec *EvalCache) GetByFlagKeyOrID(keyOrID any) *entity.Flag {
 	return f
 }
 
-// getSnapshotVersion returns the sum of the newest flag_snapshot IDs, or 0 on error.
+// getSumOfNewestSnapshotIDs returns the sum of the newest flag_snapshot IDs, or 0 on error.
 // This is the lightweight change indicator used by the EvalCache to decide whether
 // a full reload is needed. It reads a fixed number of rows through the primary key.
 //
 // MAX(id) is not enough: MySQL and PostgreSQL assign IDs at insert time, so of two
 // concurrent mutations the one with the lower ID can commit last and leave MAX(id)
 // unchanged. The sum increases for every new ID in the window, in any commit order.
-func (ec *EvalCache) getSnapshotVersion() uint64 {
+func (ec *EvalCache) getSumOfNewestSnapshotIDs() uint64 {
 	// In eval-only mode (json_file, json_http), there is no database.
 	// Return 0 so shortCircuitReload never short-circuits, forcing a
 	// fresh fetch from the JSON source on every poll interval.
@@ -197,25 +197,25 @@ func (ec *EvalCache) getSnapshotVersion() uint64 {
 	newest := getDB().Unscoped().Model(&entity.FlagSnapshot{}).
 		Select("id").
 		Order("id DESC").
-		Limit(snapshotVersionWindow)
-	var version uint64
+		Limit(newestSnapshotIDsToSum)
+	var sumOfNewestSnapshotIDs uint64
 	if err := getDB().Table("(?) AS newest", newest).
 		Select("COALESCE(SUM(id), 0)").
-		Scan(&version).Error; err != nil {
+		Scan(&sumOfNewestSnapshotIDs).Error; err != nil {
 		logrus.WithField("err", err).Warn(
-			"failed to query the flag snapshot version, falling back to full reload")
+			"failed to query the sum of newest flag_snapshots IDs, falling back to full reload")
 		return 0
 	}
-	return version
+	return sumOfNewestSnapshotIDs
 }
 
 // shortCircuitReload checks whether the cache is still fresh by comparing the
-// current snapshot version against the last known value. Returns true when the
+// current sum of newest snapshot IDs against the last known value. Returns true when the
 // reload can be skipped.
-func (ec *EvalCache) shortCircuitReload(current uint64) bool {
+func (ec *EvalCache) shortCircuitReload(currentSumOfNewestSnapshotIDs uint64) bool {
 	ec.cacheMutex.RLock()
 	defer ec.cacheMutex.RUnlock()
-	return current == ec.lastSnapshotVersion && ec.lastSnapshotVersion > 0
+	return currentSumOfNewestSnapshotIDs == ec.lastSumOfNewestSnapshotIDs && ec.lastSumOfNewestSnapshotIDs > 0
 }
 
 // reloadMapCache reloads the evaluation cache from the database. It short-circuits
@@ -227,12 +227,12 @@ func (ec *EvalCache) reloadMapCache() error {
 		defer config.Global.NewrelicApp.StartTransaction("eval_cache_reload", nil, nil).End()
 	}
 
-	// Read the snapshot version once, before the fetch. Using this same value
+	// Read the sum once, before the fetch. Using this same value
 	// for both the short-circuit decision and the post-reload store guarantees
-	// that lastSnapshotVersion is never newer than the data in the cache.
-	preFetchVersion := ec.getSnapshotVersion()
+	// that lastSumOfNewestSnapshotIDs is never newer than the data in the cache.
+	preFetchSumOfNewestSnapshotIDs := ec.getSumOfNewestSnapshotIDs()
 
-	if ec.shortCircuitReload(preFetchVersion) {
+	if ec.shortCircuitReload(preFetchSumOfNewestSnapshotIDs) {
 		return nil
 	}
 
@@ -248,7 +248,7 @@ func (ec *EvalCache) reloadMapCache() error {
 			keyCache: keyCache,
 			tagCache: tagCache,
 		}
-		ec.lastSnapshotVersion = preFetchVersion
+		ec.lastSumOfNewestSnapshotIDs = preFetchSumOfNewestSnapshotIDs
 		ec.cacheMutex.Unlock()
 
 		return nil, nil
