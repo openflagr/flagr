@@ -56,12 +56,16 @@ type EvalCache struct {
 	// configured file or HTTP endpoint.
 	fetcher evalCacheFetcher
 
-	// lastSnapshotMaxID tracks the highest flag_snapshot ID seen on the last
-	// successful reload. The cache short-circuits when this hasn't changed,
-	// because every API mutation that affects eval data creates a snapshot.
-	// lastSnapshotMaxID > 0 indicates at least one successful load has occurred.
-	lastSnapshotMaxID uint
+	// lastSumOfNewestSnapshotIDs is the sum read before the last successful
+	// reload. The cache short-circuits when this hasn't changed, because every
+	// API mutation that affects eval data creates a snapshot.
+	// A value > 0 indicates at least one successful load has occurred.
+	lastSumOfNewestSnapshotIDs uint64
 }
+
+// newestSnapshotIDsToSum is how many of the newest snapshots getSumOfNewestSnapshotIDs sums.
+// A mutation is missed only if this many newer ones commit while it is still open.
+const newestSnapshotIDsToSum = 100
 
 // GetEvalCache gets the EvalCache
 var GetEvalCache = func() *EvalCache {
@@ -176,37 +180,46 @@ func (ec *EvalCache) GetByFlagKeyOrID(keyOrID any) *entity.Flag {
 	return f
 }
 
-// getSnapshotMaxID queries the latest flag_snapshot id. Returns 0 on error.
-// This is the lightweight change indicator used by the EvalCache to decide
-// whether a full reload is needed.
-func (ec *EvalCache) getSnapshotMaxID() uint {
+// getSumOfNewestSnapshotIDs returns the sum of the newest flag_snapshot IDs, or 0 on error.
+// This is the lightweight change indicator used by the EvalCache to decide whether
+// a full reload is needed. It reads a fixed number of rows through the primary key.
+//
+// MAX(id) is not enough: MySQL and PostgreSQL assign IDs at insert time, so of two
+// concurrent mutations the one with the lower ID can commit last and leave MAX(id)
+// unchanged. The sum increases for every new ID in the window, in any commit order.
+func (ec *EvalCache) getSumOfNewestSnapshotIDs() uint64 {
 	// In eval-only mode (json_file, json_http), there is no database.
 	// Return 0 so shortCircuitReload never short-circuits, forcing a
 	// fresh fetch from the JSON source on every poll interval.
 	if config.Config.EvalOnlyMode {
 		return 0
 	}
-	var maxID uint
-	if err := getDB().Model(&entity.FlagSnapshot{}).
-		Select("COALESCE(MAX(id), 0)").
-		Scan(&maxID).Error; err != nil {
+	newest := getDB().Unscoped().Model(&entity.FlagSnapshot{}).
+		Select("id").
+		Order("id DESC").
+		Limit(newestSnapshotIDsToSum)
+	var sumOfNewestSnapshotIDs uint64
+	if err := getDB().Table("(?) AS newest", newest).
+		Select("COALESCE(SUM(id), 0)").
+		Scan(&sumOfNewestSnapshotIDs).Error; err != nil {
 		logrus.WithField("err", err).Warn(
-			"failed to query flag_snapshots MAX(id), falling back to full reload")
+			"failed to query the sum of newest flag_snapshots IDs, falling back to full reload")
+		return 0
 	}
-	return maxID
+	return sumOfNewestSnapshotIDs
 }
 
-// shortCircuitReload checks whether the cache is still fresh by comparing
-// snapshotMaxID (the current flag_snapshot MAX(id)) against the last known
-// value. Returns true when the reload can be skipped.
-func (ec *EvalCache) shortCircuitReload(snapshotMaxID uint) bool {
+// shortCircuitReload checks whether the cache is still fresh by comparing the
+// current sum of newest snapshot IDs against the last known value. Returns true when the
+// reload can be skipped.
+func (ec *EvalCache) shortCircuitReload(currentSumOfNewestSnapshotIDs uint64) bool {
 	ec.cacheMutex.RLock()
 	defer ec.cacheMutex.RUnlock()
-	return snapshotMaxID == ec.lastSnapshotMaxID && ec.lastSnapshotMaxID > 0
+	return currentSumOfNewestSnapshotIDs == ec.lastSumOfNewestSnapshotIDs && ec.lastSumOfNewestSnapshotIDs > 0
 }
 
 // reloadMapCache reloads the evaluation cache from the database. It short-circuits
-// when no new flag_snapshots have been created, since every API mutation that
+// when no new flag_snapshots have been committed, since every API mutation that
 // affects evaluation data (flags, segments, variants, constraints, distributions,
 // tags) creates a flag_snapshot row.
 func (ec *EvalCache) reloadMapCache() error {
@@ -214,12 +227,12 @@ func (ec *EvalCache) reloadMapCache() error {
 		defer config.Global.NewrelicApp.StartTransaction("eval_cache_reload", nil, nil).End()
 	}
 
-	// Read the snapshot ID once, before the fetch. Using this same value
+	// Read the sum once, before the fetch. Using this same value
 	// for both the short-circuit decision and the post-reload store guarantees
-	// that lastSnapshotMaxID is never newer than the data in the cache.
-	preFetchMaxID := ec.getSnapshotMaxID()
+	// that lastSumOfNewestSnapshotIDs is never newer than the data in the cache.
+	preFetchSumOfNewestSnapshotIDs := ec.getSumOfNewestSnapshotIDs()
 
-	if ec.shortCircuitReload(preFetchMaxID) {
+	if ec.shortCircuitReload(preFetchSumOfNewestSnapshotIDs) {
 		return nil
 	}
 
@@ -235,7 +248,7 @@ func (ec *EvalCache) reloadMapCache() error {
 			keyCache: keyCache,
 			tagCache: tagCache,
 		}
-		ec.lastSnapshotMaxID = preFetchMaxID
+		ec.lastSumOfNewestSnapshotIDs = preFetchSumOfNewestSnapshotIDs
 		ec.cacheMutex.Unlock()
 
 		return nil, nil
