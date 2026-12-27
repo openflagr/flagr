@@ -29,7 +29,7 @@ Flag.vue / Flags.vue  →  pages/flagPage.ts | flagsListPage.ts  →  api/*  →
 ### Rules for new code
 
 1. **`api/crud.ts` / `api/eval.ts`** — `Promise<ApiResult<T>>`; multi-step flows in `crud.ts` (`listFlagsIfStale`, `loadFlagPageContext`, …).
-2. **Pages** — `runApi` / `confirmAndRunApi` only; no `fetch` in `.vue`.
+2. **Pages** — `runApi` / `confirmAndRunApi` only; no `fetch` in `.vue`. `confirmAndRunApi` takes a function (`() => crudApi.deleteX(...)`) and calls it only after the user confirms.
 3. **SFCs** — computed `page`; JsonEditor → `helpers/evaluation.ts` at the edge.
 4. **New endpoints** — add to `crud.ts` or `eval.ts` → page handler → template.
 5. **Do not** split `flagPage.ts` into submodules unless explicitly requested.

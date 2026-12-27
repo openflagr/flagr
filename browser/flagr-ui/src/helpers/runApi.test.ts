@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiHttpError } from '@/api/errors'
 import { err, ok } from '@/api/result'
-import type { RunApiVm } from './runApi'
-import { runApi } from './runApi'
+import type { ConfirmVm, RunApiVm } from './runApi'
+import { confirmAndRunApi, runApi } from './runApi'
 
 function testVm(overrides: Partial<RunApiVm> = {}): RunApiVm {
   return {
@@ -37,5 +37,35 @@ describe('runApi', () => {
     await vi.waitFor(() => {
       expect(onSuccess).toHaveBeenCalledWith({ id: 1 })
     })
+  })
+})
+
+describe('confirmAndRunApi', () => {
+  it('does not send the request until the user confirms', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const vm: ConfirmVm = { ...testVm(), $confirm: () => promise }
+    const request = vi.fn(() => Promise.resolve(ok({ id: 1 })))
+    const onSuccess = vi.fn()
+
+    confirmAndRunApi(vm, 'Sure?', request, { onSuccess })
+    expect(request).not.toHaveBeenCalled()
+
+    resolve()
+    await vi.waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledWith({ id: 1 })
+    })
+    expect(request).toHaveBeenCalledOnce()
+  })
+
+  it('never sends the request when the user cancels', async () => {
+    const { promise, reject } = Promise.withResolvers<void>()
+    const vm: ConfirmVm = { ...testVm(), $confirm: () => promise }
+    const request = vi.fn(() => Promise.resolve(ok({ id: 1 })))
+
+    confirmAndRunApi(vm, 'Sure?', request)
+    reject(new Error('cancel'))
+    await new Promise((done) => setTimeout(done))
+
+    expect(request).not.toHaveBeenCalled()
   })
 })
