@@ -7,7 +7,7 @@ import { restoreFlag, type FlagsListVm } from './flagsListPage'
 vi.mock('@/api/crud', () => {
   const pending = () => vi.fn(() => new Promise(() => {}))
   return {
-    deleteTagAndReload: pending(),
+    deleteTag: pending(),
     deleteVariant: pending(),
     deleteSegment: pending(),
     deleteConstraint: pending(),
@@ -28,7 +28,7 @@ function vmWith($confirm: () => Promise<void>) {
 }
 
 const actions = [
-  { name: 'deleteTag', run: (vm: FlagPageVm) => deleteTag(vm, { id: 1, value: 't' }), api: crudApi.deleteTagAndReload, args: [FLAG_ID, 1] },
+  { name: 'deleteTag', run: (vm: FlagPageVm) => deleteTag(vm, { id: 1, value: 't' }), api: crudApi.deleteTag, args: [FLAG_ID, 1] },
   { name: 'deleteVariant', run: (vm: FlagPageVm) => deleteVariant(vm, { id: 2, key: 'v' }), api: crudApi.deleteVariant, args: [FLAG_ID, 2] },
   { name: 'deleteSegment', run: (vm: FlagPageVm) => deleteSegment(vm, SEGMENT), api: crudApi.deleteSegment, args: [FLAG_ID, 3] },
   { name: 'deleteConstraint', run: (vm: FlagPageVm) => deleteConstraint(vm, { segment: SEGMENT, constraint: CONSTRAINT }), api: crudApi.deleteConstraint, args: [FLAG_ID, 3, 4] },
