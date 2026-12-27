@@ -525,6 +525,55 @@ test.describe('Flag detail page', () => {
     expect(updated.segments[0].distributions.length).toBeGreaterThan(0)
     expect(updated.segments[0].distributions[0].percent).toBe(100)
   })
+
+  test('distribution dialog checkboxes match the opened segment', async ({ page }) => {
+    flag = await createFlagWithVariants()
+    const configured = await createSegment(flag.id!, `dist-configured-${Date.now()}`)
+    await createSegment(flag.id!, `dist-empty-${Date.now()}`)
+    const { variants } = await getFlag(flag.id!)
+    await putSegmentDistributions(
+      flag.id!,
+      configured.id!,
+      variants!.map((v) => ({ variantKey: v.key, variantID: v.id!, percent: 100 / variants!.length })),
+    )
+    await page.goto(`/#/flags/${flag.id}`)
+
+    const dialog = page.getByRole('dialog', { name: 'Edit Distribution' })
+    const checkboxes = dialog.getByRole('checkbox')
+    const sliders = dialog.locator('.el-slider')
+    const openSegment = (index: number) => page.getByTestId('edit-distribution-btn').nth(index).click()
+    const cancel = async () => {
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toBeHidden()
+    }
+    const expectSelected = async (selected: boolean) => {
+      await expect(checkboxes).toHaveCount(variants!.length)
+      for (const checkbox of await checkboxes.all()) {
+        await expect(checkbox).toBeChecked({ checked: selected })
+      }
+      await expect(sliders).toHaveCount(selected ? variants!.length : 0)
+    }
+
+    await openSegment(0)
+    await expectSelected(true)
+    await cancel()
+
+    await openSegment(1)
+    await expectSelected(false)
+    await dialog.locator('.el-checkbox').first().click()
+    await expect(checkboxes.first()).toBeChecked()
+    await expect(sliders).toHaveCount(1)
+    await cancel()
+
+    // A cancelled selection must not carry over.
+    await openSegment(1)
+    await expectSelected(false)
+    await cancel()
+
+    await openSegment(0)
+    await expectSelected(true)
+  })
+
   test('can duplicate flag from detail page', async ({ page }) => {
     const sourceDesc = `dup-source-${Date.now()}`
     flag = await createFlagWithVariants({ description: sourceDesc })
