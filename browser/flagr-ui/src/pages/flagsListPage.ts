@@ -1,6 +1,6 @@
 import * as crudApi from '@/api/crud'
 import type { Router } from 'vue-router'
-import type { CreateFlagPayload, Flag } from '@/api/types'
+import type { CreateFlagPayload, Flag, FlagSnapshot } from '@/api/types'
 import { requireFlagId } from '@/api/types'
 import {
   confirmAndRunApi,
@@ -34,6 +34,10 @@ export interface FlagsListVm extends ConfirmVm, CreateVm {
   loadFailed: boolean
   deletedFlagsLoaded: boolean
   deletedFlags: Flag[]
+  deletedHistoryVisible: boolean
+  deletedHistoryLoaded: boolean
+  deletedHistoryFlag: Flag | null
+  deletedHistorySnapshots: FlagSnapshot[]
   showCreateModal: boolean
   newFlag: { description: string }
 }
@@ -117,6 +121,30 @@ export function fetchDeletedFlags(vm: FlagsListVm): void {
     onSuccess: (data) => {
       vm.deletedFlags = [...data].reverse()
       vm.deletedFlagsLoaded = true
+    },
+  })
+}
+
+/** Only the latest opening may update the history dialog, even when the same flag is reopened. */
+let latestHistoryOpen = 0
+
+/** Show a deleted flag's history without restoring it. */
+export function openDeletedFlagHistory(vm: FlagsListVm, row: Flag): void {
+  const open = ++latestHistoryOpen
+  const flagId = requireFlagId(row)
+  vm.deletedHistoryFlag = row
+  vm.deletedHistorySnapshots = []
+  vm.deletedHistoryLoaded = false
+  vm.deletedHistoryVisible = true
+  runApi(vm, crudApi.listFlagSnapshots(flagId), {
+    onSuccess: (snapshots) => {
+      if (open !== latestHistoryOpen) return
+      vm.deletedHistorySnapshots = snapshots
+      vm.deletedHistoryLoaded = true
+    },
+    onFailure: () => {
+      if (open !== latestHistoryOpen) return
+      vm.deletedHistoryVisible = false
     },
   })
 }

@@ -47,6 +47,26 @@ test.describe('Flags list page', () => {
     }
   })
 
+  test('view history of a deleted flag without restoring it', async ({ page }) => {
+    const flag = await createFlag({ description: `e2e-deleted-history-${Date.now()}` })
+    const flagId = flag.id
+    await deleteFlag(flagId)
+
+    await page.goto('/')
+    await page.getByText('View deleted flags').click()
+    await page.locator(`[data-testid="view-history-${flagId}"]`).click()
+
+    const history = page.locator('[data-testid="deleted-flag-history"]')
+    // One entry for the creation, one for the deletion.
+    await expect(history.locator('.snapshot-container')).toHaveCount(2)
+    await expect(history).toContainText(flag.description)
+    // Copied links open the flag page, which can't load a deleted flag.
+    await expect(history.locator('[data-testid^="copy-snapshot-url-btn-"]')).toHaveCount(0)
+
+    const r = await page.request.get(`${API}/flags/${flagId}`)
+    expect(r.status()).toBe(404)
+  })
+
   test('search filters the flags list', async ({ page }) => {
     const flagName = `search-flag-${Date.now()}`
     const createResp = await page.request.post(`${API}/flags`, {

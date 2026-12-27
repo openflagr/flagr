@@ -215,7 +215,7 @@
                   align="center"
                   label="Flag ID"
                   sortable
-                  width="140"
+                  width="120"
                 />
                 <el-table-column
                   prop="description"
@@ -244,22 +244,30 @@
                   prop="updatedBy"
                   label="Updated By"
                   sortable
-                  width="200"
+                  width="160"
                 />
                 <el-table-column
                   prop="updatedAt"
                   label="Updated At"
                   :formatter="datetimeFormatter"
                   sortable
-                  width="180"
+                  width="160"
                 />
                 <el-table-column
                   prop="action"
                   label="Action"
                   align="center"
-                  width="100"
+                  width="200"
                 >
                   <template #default="scope">
+                    <el-button
+                      size="small"
+                      plain
+                      :data-testid="'view-history-' + scope.row.id"
+                      @click="flagsListPage.openDeletedFlagHistory(page, scope.row)"
+                    >
+                      View history
+                    </el-button>
                     <el-button
                       type="warning"
                       size="small"
@@ -284,6 +292,38 @@
       </el-card>
     </div>
   </div>
+
+  <!-- Deleted Flag History (read-only) -->
+  <el-dialog
+    v-model="deletedHistoryVisible"
+    :title="deletedHistoryTitle"
+    width="var(--history-dialog-width)"
+    destroy-on-close
+  >
+    <div
+      class="deleted-flag-history"
+      data-testid="deleted-flag-history"
+    >
+      <div
+        v-if="!deletedHistoryLoaded"
+        class="card--empty"
+      >
+        Loading...
+      </div>
+      <flag-history
+        v-else-if="deletedHistoryFlag?.id && deletedHistorySnapshots.length"
+        :flag-id="deletedHistoryFlag.id"
+        :snapshots="deletedHistorySnapshots"
+        :show-copy-links="false"
+      />
+      <div
+        v-else
+        class="card--empty"
+      >
+        No history for this flag
+      </div>
+    </div>
+  </el-dialog>
 
   <!-- Create Flag Modal -->
   <el-dialog
@@ -343,6 +383,7 @@
 
 <script lang="ts">
 import { Plus, Search } from '@element-plus/icons-vue'
+import FlagHistory from '@/components/FlagHistory.vue'
 import Spinner from '@/components/Spinner.vue'
 import { getFlagsCache } from '@/pages/flagsListPage'
 import helpers from '@/helpers/helpers'
@@ -355,7 +396,7 @@ import {
   filterStatus,
   mountFlagsList,
 } from '@/pages/flagsListPage'
-import type { Flag } from '@/api/types'
+import type { Flag, FlagSnapshot } from '@/api/types'
 
 const { debounce } = helpers
 
@@ -363,6 +404,7 @@ export default {
   name: 'Flags',
   components: {
     spinner: Spinner,
+    FlagHistory,
     Plus,
     Search,
   },
@@ -378,6 +420,10 @@ export default {
       flags: cached ? cached.flags : [] as Flag[],
       deletedFlagsLoaded: false,
       deletedFlags: [] as Flag[],
+      deletedHistoryVisible: false,
+      deletedHistoryLoaded: false,
+      deletedHistoryFlag: null as Flag | null,
+      deletedHistorySnapshots: [] as FlagSnapshot[],
       searchTerm: '',
       debouncedSearchTerm: '',
       showCreateModal: false,
@@ -409,6 +455,9 @@ export default {
         )
       }
       return this.flags
+    },
+    deletedHistoryTitle(): string {
+      return `History of deleted flag ${this.deletedHistoryFlag?.id ?? ''}`
     },
     hasActiveSearch(): boolean {
       return this.debouncedSearchTerm.trim().length > 0
@@ -583,6 +632,10 @@ export default {
   :deep(.el-collapse-item__content) {
     padding-bottom: var(--space-3xs);
   }
+}
+.deleted-flag-history {
+  max-height: var(--history-dialog-max-height);
+  overflow-y: auto;
 }
 .create-flag-body {
   padding: var(--space-2xs) 0;

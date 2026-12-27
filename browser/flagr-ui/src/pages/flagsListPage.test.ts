@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Flag } from '@/api/types'
+import type { Flag, FlagSnapshot } from '@/api/types'
 import * as crudApi from '@/api/crud'
 import { ApiHttpError } from '@/api/errors'
-import { err, ok } from '@/api/result'
+import { err, ok, type ApiResult } from '@/api/result'
 import {
   createFlag,
   getFlagsCache,
+  openDeletedFlagHistory,
   refreshFlags,
   restoreFlag,
   setFlagsCache,
@@ -16,6 +17,7 @@ vi.mock('@/api/crud', () => ({
   listFlagsIfStale: vi.fn(),
   createFlag: vi.fn(),
   restoreFlag: vi.fn(),
+  listFlagSnapshots: vi.fn(),
 }))
 
 type ListResult = Awaited<ReturnType<typeof crudApi.listFlagsIfStale>>
@@ -124,5 +126,67 @@ describe('flag list cache', () => {
     await flush()
     expect(ids(vm.flags)).toEqual([2, 1])
     expect(getFlagsCache()?.maxSnapshotID).toBe(11)
+  })
+})
+
+describe('openDeletedFlagHistory', () => {
+  const flagA = flagWithId(1)
+  const flagB = flagWithId(2)
+  const snapshotsOf = (flag: Flag) => [{ id: 10, flag }] as FlagSnapshot[]
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('shows the snapshots of a deleted flag without restoring it', async () => {
+    vi.mocked(crudApi.listFlagSnapshots).mockResolvedValue(ok(snapshotsOf(flagA)))
+    const vm = listVm()
+    openDeletedFlagHistory(vm, flagA)
+    expect(vm.deletedHistoryVisible).toBe(true)
+    expect(vm.deletedHistoryLoaded).toBe(false)
+    await flush()
+    expect(crudApi.listFlagSnapshots).toHaveBeenCalledWith(flagA.id)
+    expect(vm.deletedHistoryLoaded).toBe(true)
+    expect(vm.deletedHistorySnapshots).toEqual(snapshotsOf(flagA))
+    expect(crudApi.restoreFlag).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late response for a previously opened flag', async () => {
+    const first = Promise.withResolvers<ApiResult<FlagSnapshot[]>>()
+    vi.mocked(crudApi.listFlagSnapshots)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(ok(snapshotsOf(flagB)))
+    const vm = listVm()
+    openDeletedFlagHistory(vm, flagA)
+    openDeletedFlagHistory(vm, flagB)
+    await flush()
+    first.resolve(ok(snapshotsOf(flagA)))
+    await flush()
+    expect(vm.deletedHistorySnapshots).toEqual(snapshotsOf(flagB))
+  })
+
+  it('stays open when an earlier request for the same flag fails after reopening', async () => {
+    const first = Promise.withResolvers<ApiResult<FlagSnapshot[]>>()
+    vi.mocked(crudApi.listFlagSnapshots)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(ok(snapshotsOf(flagA)))
+    const vm = listVm()
+    openDeletedFlagHistory(vm, flagA)
+    vm.deletedHistoryVisible = false
+    openDeletedFlagHistory(vm, flagA)
+    await flush()
+    first.resolve(err(new ApiHttpError(500, 'boom')))
+    await flush()
+    expect(vm.deletedHistoryVisible).toBe(true)
+    expect(vm.deletedHistorySnapshots).toEqual(snapshotsOf(flagA))
+  })
+
+  it('closes the dialog and reports an error when loading fails', async () => {
+    vi.mocked(crudApi.listFlagSnapshots).mockResolvedValue(err(new ApiHttpError(500, 'boom')))
+    const vm = listVm()
+    openDeletedFlagHistory(vm, flagA)
+    await flush()
+    expect(vm.deletedHistoryVisible).toBe(false)
+    expect(vm.$message.error).toHaveBeenCalled()
   })
 })
