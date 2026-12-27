@@ -165,7 +165,7 @@ flowchart TB
 ### Request flows
 
 - **Evaluation (`pkg/handler/eval.go`, `eval_cache.go`):** Reads EvalCache only. Emits `AsyncRecord` (`recordSource: "evaluation"`) when recording gates pass. See [Blank assignment vs stream rows](flagr_behavioral_contracts.md#blank-vs-stream).
-- **Configuration (`pkg/handler/crud.go`):** Writes changes and a `flag_snapshot` row in one transaction. Sends webhooks after commit. EvalCache polls `MAX(flag_snapshot.id)` and reloads only when it advances.
+- **Configuration (`pkg/handler/crud.go`):** Writes changes and a `flag_snapshot` row in one transaction. Sends webhooks after commit. EvalCache polls the snapshot IDs and reloads only when a change has committed.
 - **Exposure (`pkg/handler/exposure.go`):** Validates against EvalCache without running constraints. Emits `AsyncRecord` (`recordSource: "exposure"`) when recording gates pass.
 - **Eval-only (`json_file`, `json_http`):** Registers health, evaluation, and eval-cache export only. The UI runs read-only from the export endpoint. Writes under `/api/v1/flags` return HTTP `403`. See [Eval-only mode](flagr_behavioral_contracts.md#eval-only).
 

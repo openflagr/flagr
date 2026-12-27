@@ -3,6 +3,7 @@ package handler
 import (
 	"github.com/openflagr/flagr/swagger_gen/models"
 	"testing"
+	"time"
 
 	"github.com/openflagr/flagr/pkg/entity"
 	"github.com/openflagr/flagr/pkg/notification"
@@ -10,6 +11,7 @@ import (
 	"github.com/prashantv/gostub"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 func TestGetByFlagKeyOrID(t *testing.T) {
@@ -27,7 +29,7 @@ func TestGetByFlagKeyOrID(t *testing.T) {
 	ec := GetEvalCache()
 	// Drop stale fetcher from prior tests; singleton reuses it across package runs.
 	ec.fetcher = nil
-	ec.lastSnapshotMaxID = 0
+	ec.lastSnapshotVersion = snapshotVersion{}
 	if err := ec.reloadMapCache(); err != nil {
 		t.Fatalf("reloadMapCache: %v", err)
 	}
@@ -52,7 +54,7 @@ func TestGetByTags(t *testing.T) {
 	ec := GetEvalCache()
 	// Drop stale fetcher from prior tests; singleton reuses it across package runs.
 	ec.fetcher = nil
-	ec.lastSnapshotMaxID = 0
+	ec.lastSnapshotVersion = snapshotVersion{}
 	if err := ec.reloadMapCache(); err != nil {
 		t.Fatalf("reloadMapCache: %v", err)
 	}
@@ -96,6 +98,66 @@ func (c *countingFetcher) fetch() ([]entity.Flag, error) {
 	return c.wrapped.fetch()
 }
 
+// TestReloadMapCacheOutOfOrderCommit covers concurrent mutations on databases that
+// assign snapshot IDs at insert time: the lower ID can commit after the higher one.
+func TestReloadMapCacheOutOfOrderCommit(t *testing.T) {
+	const (
+		lowerSnapshotID  = uint(10)
+		higherSnapshotID = uint(11)
+	)
+
+	commit := func(t *testing.T, db *gorm.DB, f *entity.Flag, snapshotID uint, description string) {
+		t.Helper()
+		snapshot := &entity.FlagSnapshot{FlagID: f.ID}
+		snapshot.ID = snapshotID
+		require.NoError(t, db.Create(snapshot).Error)
+		require.NoError(t, db.Model(f).Updates(map[string]any{
+			"description": description,
+			"snapshot_id": snapshotID,
+		}).Error)
+	}
+
+	for _, tc := range []struct {
+		name     string
+		sameFlag bool
+	}{
+		{name: "different flags", sameFlag: false},
+		{name: "same flag", sameFlag: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, cleanup := handlerTestDB(t)
+			defer cleanup()
+
+			first := &entity.Flag{Key: "first"}
+			second := &entity.Flag{Key: "second"}
+			require.NoError(t, db.Create(first).Error)
+			require.NoError(t, db.Create(second).Error)
+			late := second
+			if tc.sameFlag {
+				late = first
+			}
+
+			spy := &countingFetcher{wrapped: &dbFetcher{db: db}}
+			ec := &EvalCache{
+				cache:          &cacheContainer{},
+				refreshTimeout: time.Minute,
+				fetcher:        spy,
+			}
+
+			commit(t, db, first, higherSnapshotID, "committed first")
+			require.NoError(t, ec.reloadMapCache())
+
+			commit(t, db, late, lowerSnapshotID, "committed late")
+			require.NoError(t, ec.reloadMapCache())
+			assert.Equal(t, "committed late", ec.GetByFlagKeyOrID(late.ID).Description)
+
+			fetches := spy.count
+			require.NoError(t, ec.reloadMapCache())
+			assert.Equal(t, fetches, spy.count, "should short-circuit once caught up")
+		})
+	}
+}
+
 func TestReloadMapCacheShortCircuit(t *testing.T) {
 	fixtureFlag := entity.GenFixtureFlag()
 	db := entity.PopulateTestDB(fixtureFlag)
@@ -108,12 +170,12 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	defer gostub.StubFunc(&getDB, db).Reset()
 
 	// Create an initial snapshot so MAX(id) > 0 and the short-circuit
-	// guard (lastSnapshotMaxID > 0) can engage.
+	// guard (maxID > 0) can engage.
 	entity.SaveFlagSnapshot(db, fixtureFlag.ID, "test",
 		notification.OperationCreate, notification.ComponentFlag, fixtureFlag.ID, fixtureFlag.Key)
 
 	ec := GetEvalCache()
-	ec.lastSnapshotMaxID = 0
+	ec.lastSnapshotVersion = snapshotVersion{}
 
 	// Set a spy fetcher to count how many times fetch is called.
 	spy := &countingFetcher{wrapped: &dbFetcher{db: db}}
@@ -123,14 +185,12 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	err := ec.reloadMapCache()
 	assert.NoError(t, err)
 	assert.Equal(t, 1, spy.count, "first call should fetch full data")
-	assert.Greater(t, ec.lastSnapshotMaxID, uint(0), "should track snapshot max ID")
+	assert.Greater(t, ec.lastSnapshotVersion.maxID, uint(0), "should track snapshot max ID")
 
 	// 2nd call: must short-circuit (no new snapshot created).
 	err = ec.reloadMapCache()
 	assert.NoError(t, err)
 	assert.Equal(t, 1, spy.count, "second call should short-circuit")
-	assert.Equal(t, ec.lastSnapshotMaxID, ec.lastSnapshotMaxID,
-		"snapshot max ID must not change when no new snapshot exists")
 
 	// Create another snapshot to simulate a mutation via the API.
 	entity.SaveFlagSnapshot(db, fixtureFlag.ID, "test",
