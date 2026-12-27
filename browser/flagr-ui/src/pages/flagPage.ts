@@ -48,8 +48,6 @@ export const SNAPSHOT_NOT_FOUND_MESSAGE = 'Snapshot not found on this flag'
 export interface FlagPageVm extends ConfirmVm {
   $router: Router
   flagId: string
-  /** Bumped on each route flagId change; mountFlagPage ignores stale responses. */
-  flagPageLoadGen?: number
   flag: FlagView
   newSegment: { description: string; rolloutPercent: number }
   newTag: { value: string }
@@ -58,6 +56,7 @@ export interface FlagPageVm extends ConfirmVm {
   entityTypes: EntityTypeOption[]
   allowCreateEntityType: boolean
   dialogCreateSegmentOpen: boolean
+  dialogDeleteFlagVisible: boolean
   dialogDuplicateFlagVisible: boolean
   dialogEditDistributionOpen: boolean
   selectedSegment: Segment | null
@@ -109,9 +108,9 @@ function withoutId<T extends { id?: number }>(items: T[] | undefined, id: number
 export function deleteFlag(vm: FlagPageVm): void {
   const id = vm.flagId
   runApi(vm, crudApi.deleteFlag(id), {
+    successMessage: `You deleted flag ${id}`,
     onSuccess: () => {
       vm.$router.replace({ name: 'home' })
-      vm.$message.success(`You deleted flag ${id}`)
     },
   })
 }
@@ -572,21 +571,17 @@ export function mountFlagPage(vm: FlagPageVm, routeQuery?: Record<string, unknow
   vm.historyKey++
   vm.flagSnapshots = []
   vm.pendingSnapshotScrollId = null
+  vm.dialogDeleteFlagVisible = false
   vm.dialogDuplicateFlagVisible = false
   vm.dialogEditDistributionOpen = false
   vm.dialogCreateSegmentOpen = false
   vm.selectedSegment = null
   vm.duplicateInFlight = false
 
-  const flagId = vm.flagId
-  const gen = vm.flagPageLoadGen ?? 0
   // No onFailure that sets `loaded`: the Flag.vue evalOnlyMode watcher relies
   // on `loaded` staying false to re-run this mount after a late /health.
-  runApi(vm, crudApi.loadFlagPageContext(flagId), {
+  runApi(vm, crudApi.loadFlagPageContext(vm.flagId), {
     onSuccess: (load) => {
-      if (vm.flagId !== flagId || (vm.flagPageLoadGen ?? 0) !== gen) {
-        return
-      }
       vm.flag = normalizeFlag(load.flag)
       vm.loaded = true
       vm.allTags = load.allTags

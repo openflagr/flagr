@@ -695,6 +695,41 @@ test.describe('Flag detail page', () => {
   })
 
 
+  test('a late response does not overwrite the flag opened next', async ({ page }) => {
+    const descB = `late-b-${Date.now()}`
+    flag = await createFlag({ description: `late-a-${Date.now()}` })
+    const flagB = await createFlag({ description: descB })
+    await createSegment(flag.id!, 'seg')
+
+    try {
+      await page.goto(`/#/flags/${flag.id}`)
+      await expect(page.locator('input[data-testid="flag-key-input"]')).toBeVisible({ timeout: 10000 })
+
+      // Hold the DELETE until flag B is open.
+      const held = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      await page.route(`**/flags/${flag.id}/segments/*`, async (route) => {
+        held.resolve()
+        await release.promise
+        await route.continue()
+      })
+      await page.locator('[data-testid="delete-segment-btn"]').first().click()
+      await page.locator('.el-message-box .el-button--primary').click()
+      await held.promise
+
+      const descInput = page.locator('input[data-testid="flag-desc-input"]')
+      await page.goto(`/#/flags/${flagB.id}`)
+      await expect(descInput).toHaveValue(descB, { timeout: 10000 })
+      await descInput.fill('unsaved edit on B')
+      release.resolve()
+      await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 5000 })
+      await page.waitForLoadState('networkidle')
+      await expect(descInput).toHaveValue('unsaved edit on B')
+    } finally {
+      await deleteFlag(flagB.id!).catch(() => {})
+    }
+  })
+
   test('can add and delete tags via UI', async ({ page }) => {
     flag = await createFlag()
     await page.goto(`/#/flags/${flag.id}`)
