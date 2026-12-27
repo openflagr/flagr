@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Flag } from '@/api/types'
+import * as crudApi from '@/api/crud'
+import { ApiHttpError } from '@/api/errors'
+import { err, ok } from '@/api/result'
+import {
+  createFlag,
+  getFlagsCache,
+  refreshFlags,
+  restoreFlag,
+  setFlagsCache,
+  type FlagsListVm,
+} from './flagsListPage'
+
+vi.mock('@/api/crud', () => ({
+  listFlagsIfStale: vi.fn(),
+  createFlag: vi.fn(),
+  restoreFlag: vi.fn(),
+}))
+
+type ListResult = Awaited<ReturnType<typeof crudApi.listFlagsIfStale>>
+
+const flagWithId = (id: number) => ({ id, description: `flag ${id}` }) as Flag
+const ids = (flags: Flag[] | undefined) => flags?.map((f) => f.id)
+
+/** Queue a list response that the test resolves by hand. */
+function deferList(): (result: ListResult) => void {
+  const { promise, resolve } = Promise.withResolvers<ListResult>()
+  vi.mocked(crudApi.listFlagsIfStale).mockReturnValueOnce(promise)
+  return resolve
+}
+
+const flush = () => new Promise((done) => setTimeout(done))
+
+function listVm(flags: Flag[] = []): FlagsListVm {
+  return {
+    $message: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), warning: vi.fn() }),
+    $confirm: () => Promise.resolve(),
+    flags,
+    loaded: false,
+    loadFailed: false,
+    deletedFlags: [],
+    newFlag: { description: 'new' },
+  } as unknown as FlagsListVm
+}
+
+describe('flag list cache', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setFlagsCache({ flags: [flagWithId(1)], maxSnapshotID: 10 })
+  })
+
+  it('sends the cached snapshot ID and stores the new list with its ID', async () => {
+    const respond = deferList()
+    const vm = listVm()
+    refreshFlags(vm)
+    expect(crudApi.listFlagsIfStale).toHaveBeenCalledWith(10)
+
+    respond(ok({ flags: [flagWithId(2), flagWithId(1)], maxSnapshotID: 11 }))
+    await flush()
+    expect(ids(vm.flags)).toEqual([2, 1])
+    expect(getFlagsCache()?.maxSnapshotID).toBe(11)
+  })
+
+  it('shows the cached list when it is current but the page is empty after a failed load', async () => {
+    const vm = listVm()
+    deferList()(err(new ApiHttpError(500, 'boom')))
+    refreshFlags(vm)
+    await flush()
+    expect(vm.loadFailed).toBe(true)
+
+    deferList()(ok(null))
+    refreshFlags(vm)
+    await flush()
+    expect(vm.loadFailed).toBe(false)
+    expect(ids(vm.flags)).toEqual([1])
+  })
+
+  it('ignores an older refresh that finishes last', async () => {
+    const respondOld = deferList()
+    const respondNew = deferList()
+    const vm = listVm()
+    refreshFlags(vm)
+    refreshFlags(vm)
+    respondNew(ok({ flags: [flagWithId(3), flagWithId(1)], maxSnapshotID: 12 }))
+    await flush()
+    respondOld(ok({ flags: [flagWithId(1)], maxSnapshotID: 11 }))
+    await flush()
+
+    expect(ids(vm.flags)).toEqual([3, 1])
+    expect(getFlagsCache()?.maxSnapshotID).toBe(12)
+  })
+
+  it.each([
+    {
+      name: 'created',
+      run: (vm: FlagsListVm) => {
+        vi.mocked(crudApi.createFlag).mockResolvedValue(ok(flagWithId(2)))
+        createFlag(vm)
+      },
+    },
+    {
+      name: 'restored',
+      run: (vm: FlagsListVm) => {
+        vi.mocked(crudApi.restoreFlag).mockResolvedValue(ok(flagWithId(2)))
+        restoreFlag(vm, flagWithId(2))
+      },
+    },
+  ])('keeps a $name flag when a refresh was already in flight', async ({ run }) => {
+    const respondOld = deferList()
+    const respondNew = deferList()
+    const vm = listVm(getFlagsCache()?.flags)
+    refreshFlags(vm)
+    run(vm)
+    await flush()
+    expect(ids(vm.flags)).toEqual([2, 1])
+    expect(ids(getFlagsCache()?.flags)).toEqual([1])
+
+    respondOld(ok({ flags: [flagWithId(1)], maxSnapshotID: 10 }))
+    await flush()
+    expect(ids(vm.flags)).toEqual([2, 1])
+
+    respondNew(ok({ flags: [flagWithId(2), flagWithId(1)], maxSnapshotID: 11 }))
+    await flush()
+    expect(ids(vm.flags)).toEqual([2, 1])
+    expect(getFlagsCache()?.maxSnapshotID).toBe(11)
+  })
+})
