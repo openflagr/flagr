@@ -165,6 +165,7 @@
               <ConstraintAddRow
                 v-if="!readonly"
                 :draft="newConstraints[element.id]"
+                :create-in-flight="createInFlight"
                 :operator-options="operatorOptions"
                 :grouped-operator-options="groupedOperatorOptions"
                 :show-divider="(element.constraints ?? []).length > 0"
@@ -267,6 +268,7 @@ export default {
   props: {
     segments: { type: Array as PropType<Segment[]>, required: true },
     readonly: { type: Boolean, default: false },
+    createInFlight: { type: Boolean, default: false },
     operatorOptions: { type: Array as PropType<OperatorUiOption[]>, required: true },
   },
   emits: [
@@ -358,12 +360,14 @@ export default {
       delete this.constraintDirtyKeys[this.constraintDirtyKey(segment, constraint)]
     },
     handleSaveSegment(segment: Segment): void {
-      this.$emit('save-segment', segment)
       this.clearSegmentDirty(segment)
+      this.$emit('save-segment', segment, () => this.markSegmentDirty(segment))
     },
     handleSaveConstraint(segment: Segment, constraint: Constraint): void {
-      this.$emit('save-constraint', { segment, constraint })
       this.clearConstraintDirty(segment, constraint)
+      this.$emit('save-constraint', { segment, constraint }, () =>
+        this.markConstraintDirty(segment, constraint),
+      )
     },
 
     handleMoveUp(element: Segment, index: number) {
@@ -376,7 +380,9 @@ export default {
     },
     handleReorder() {
       this.reorderDirty = false
-      this.$emit('reorder', this.segments)
+      this.$emit('reorder', this.segments, () => {
+        this.reorderDirty = true
+      })
     },
     onSegmentFieldChange(
       segment: Segment,
@@ -402,8 +408,10 @@ export default {
       this.$emit('create-constraint', {
         segment: element,
         constraint: { operator: c.operator, property: c.property, value: c.value },
+      }, () => {
+        // An edit made while the request was in flight replaced the draft. Keep it.
+        if (this.newConstraints[id] === c) this.newConstraints[id] = emptyNewConstraintDraft()
       })
-      this.newConstraints[id] = emptyNewConstraintDraft()
     },
   },
 }

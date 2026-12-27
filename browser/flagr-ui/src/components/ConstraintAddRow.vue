@@ -86,6 +86,7 @@ export default {
       type: Array as PropType<OperatorOptionGroup[]>,
       required: true,
     },
+    createInFlight: { type: Boolean, default: false },
     showDivider: { type: Boolean, default: false },
     showCaption: { type: Boolean, default: false },
     caption: { type: String, default: '' },
@@ -100,7 +101,7 @@ export default {
     },
     canAdd(): boolean {
       const d = this.draft
-      return Boolean(d.operator && d.property && d.value)
+      return Boolean(d.operator && d.property && d.value) && !this.createInFlight
     },
   },
   methods: {
