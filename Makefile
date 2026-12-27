@@ -147,7 +147,7 @@ start:
 	$(MAKE) -j run run-ui
 
 stop-ui:
-	@-sh $(CURDIR)/scripts/kill-port.sh $(DEV_PORTS)
+	@-node scripts/kill-port.mjs $(DEV_PORTS)
 	@sleep 1
 	@echo "Stopped UI services"
 

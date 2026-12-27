@@ -6,8 +6,8 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
-        "lint": "eslint src e2e",
-        "lint:fix": "eslint src e2e --fix",
+        "lint": "eslint src e2e scripts",
+        "lint:fix": "eslint src e2e scripts --fix",
         "typecheck": "vue-tsc --noEmit",
         "test": "vitest run",
         "test:e2e": "playwright test"

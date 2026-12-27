@@ -190,6 +190,39 @@ test.describe('Flag detail page', () => {
     await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 5000 })
   })
 
+  test('cancelling segment deletion keeps the segment', async ({ page }) => {
+    flag = await createFlag()
+    const seg = await createSegment(flag.id, `keep-${Date.now()}`)
+    const deleteRequests: string[] = []
+    page.on('request', (req) => {
+      if (req.method() === 'DELETE') deleteRequests.push(req.url())
+    })
+    await page.goto(`/#/flags/${flag.id}`)
+    await expect(page.locator('input[data-testid="flag-key-input"]')).toBeVisible({ timeout: 10000 })
+    await page.locator('[data-testid="delete-segment-btn"]').first().click()
+    const dialog = page.locator('.el-message-box')
+    await expect(dialog).toBeVisible({ timeout: 5000 })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).not.toBeVisible({ timeout: 5000 })
+    expect(deleteRequests).toEqual([])
+    const updated = await getFlag(flag.id)
+    expect(updated.segments?.map((s) => s.id)).toEqual([seg.id])
+  })
+
+  test('deleting a segment keeps other unsaved edits', async ({ page }) => {
+    flag = await createFlag()
+    await createSegment(flag.id!, 'seg')
+    await page.goto(`/#/flags/${flag.id}`)
+    const descInput = page.locator('input[data-testid="flag-desc-input"]')
+    await descInput.fill('unsaved edit')
+    await page.locator('[data-testid="delete-segment-btn"]').click()
+    await page.locator('.el-message-box .el-button--primary').click()
+    await expect(page.locator('[data-testid="delete-segment-btn"]')).toHaveCount(0)
+    await page.waitForLoadState('networkidle')
+    await expect(descInput).toHaveValue('unsaved edit')
+    expect((await getFlag(flag.id!)).segments ?? []).toHaveLength(0)
+  })
+
   test('existing constraints are displayed', async ({ page }) => {
     flag = await createFlag()
     const seg = await createSegment(flag.id, `cstr-${Date.now()}`)
@@ -506,6 +539,55 @@ test.describe('Flag detail page', () => {
     expect(updated.segments[0].distributions.length).toBeGreaterThan(0)
     expect(updated.segments[0].distributions[0].percent).toBe(100)
   })
+
+  test('distribution dialog checkboxes match the opened segment', async ({ page }) => {
+    flag = await createFlagWithVariants()
+    const configured = await createSegment(flag.id!, `dist-configured-${Date.now()}`)
+    await createSegment(flag.id!, `dist-empty-${Date.now()}`)
+    const { variants } = await getFlag(flag.id!)
+    await putSegmentDistributions(
+      flag.id!,
+      configured.id!,
+      variants!.map((v) => ({ variantKey: v.key, variantID: v.id!, percent: 100 / variants!.length })),
+    )
+    await page.goto(`/#/flags/${flag.id}`)
+
+    const dialog = page.getByRole('dialog', { name: 'Edit Distribution' })
+    const checkboxes = dialog.getByRole('checkbox')
+    const sliders = dialog.locator('.el-slider')
+    const openSegment = (index: number) => page.getByTestId('edit-distribution-btn').nth(index).click()
+    const cancel = async () => {
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toBeHidden()
+    }
+    const expectSelected = async (selected: boolean) => {
+      await expect(checkboxes).toHaveCount(variants!.length)
+      for (const checkbox of await checkboxes.all()) {
+        await expect(checkbox).toBeChecked({ checked: selected })
+      }
+      await expect(sliders).toHaveCount(selected ? variants!.length : 0)
+    }
+
+    await openSegment(0)
+    await expectSelected(true)
+    await cancel()
+
+    await openSegment(1)
+    await expectSelected(false)
+    await dialog.locator('.el-checkbox').first().click()
+    await expect(checkboxes.first()).toBeChecked()
+    await expect(sliders).toHaveCount(1)
+    await cancel()
+
+    // A cancelled selection must not carry over.
+    await openSegment(1)
+    await expectSelected(false)
+    await cancel()
+
+    await openSegment(0)
+    await expectSelected(true)
+  })
+
   test('can duplicate flag from detail page', async ({ page }) => {
     const sourceDesc = `dup-source-${Date.now()}`
     flag = await createFlagWithVariants({ description: sourceDesc })
@@ -612,6 +694,41 @@ test.describe('Flag detail page', () => {
     }
   })
 
+
+  test('a late response does not overwrite the flag opened next', async ({ page }) => {
+    const descB = `late-b-${Date.now()}`
+    flag = await createFlag({ description: `late-a-${Date.now()}` })
+    const flagB = await createFlag({ description: descB })
+    await createSegment(flag.id!, 'seg')
+
+    try {
+      await page.goto(`/#/flags/${flag.id}`)
+      await expect(page.locator('input[data-testid="flag-key-input"]')).toBeVisible({ timeout: 10000 })
+
+      // Hold the DELETE until flag B is open.
+      const held = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      await page.route(`**/flags/${flag.id}/segments/*`, async (route) => {
+        held.resolve()
+        await release.promise
+        await route.continue()
+      })
+      await page.locator('[data-testid="delete-segment-btn"]').first().click()
+      await page.locator('.el-message-box .el-button--primary').click()
+      await held.promise
+
+      const descInput = page.locator('input[data-testid="flag-desc-input"]')
+      await page.goto(`/#/flags/${flagB.id}`)
+      await expect(descInput).toHaveValue(descB, { timeout: 10000 })
+      await descInput.fill('unsaved edit on B')
+      release.resolve()
+      await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 5000 })
+      await page.waitForLoadState('networkidle')
+      await expect(descInput).toHaveValue('unsaved edit on B')
+    } finally {
+      await deleteFlag(flagB.id!).catch(() => {})
+    }
+  })
 
   test('can add and delete tags via UI', async ({ page }) => {
     flag = await createFlag()

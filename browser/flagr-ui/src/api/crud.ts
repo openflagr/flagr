@@ -130,17 +130,6 @@ export const listAllTags = (): Promise<ApiResult<Tag[]>> => reads().listAllTags(
 export const createTag = (flagId: FlagId, value: string): Promise<ApiResult<Tag>> =>
   post(`${flag(flagId)}/tags`, { value })
 
-export async function createTagAndRefreshAllTags(
-  flagId: FlagId,
-  value: string,
-): Promise<ApiResult<{ tag: Tag; allTags: Tag[] }>> {
-  const tagRes = await createTag(flagId, value)
-  if (!tagRes.ok) return tagRes
-  const allTagsRes = await listAllTags()
-  if (!allTagsRes.ok) return allTagsRes
-  return ok({ tag: tagRes.value, allTags: allTagsRes.value })
-}
-
 export const deleteTag = (flagId: FlagId, tagId: number): Promise<ApiResult<void>> =>
   del(`${flag(flagId)}/tags/${tagId}`)
 
@@ -252,22 +241,4 @@ export async function loadFlagPageContext(flagId: FlagId): Promise<ApiResult<Fla
     entityTypes,
     allowCreateEntityType,
   })
-}
-
-export async function loadFlagAndAllTags(
-  flagId: FlagId,
-): Promise<ApiResult<{ flag: Flag; allTags: Tag[] }>> {
-  const [flagRes, allTagsRes] = await Promise.all([getFlag(flagId), listAllTags()])
-  if (!flagRes.ok) return flagRes
-  if (!allTagsRes.ok) return allTagsRes
-  return ok({ flag: flagRes.value, allTags: allTagsRes.value })
-}
-
-export async function deleteTagAndReload(
-  flagId: FlagId,
-  tagId: number,
-): Promise<ApiResult<{ flag: Flag; allTags: Tag[] }>> {
-  const delRes = await deleteTag(flagId, tagId)
-  if (!delRes.ok) return delRes
-  return loadFlagAndAllTags(flagId)
 }

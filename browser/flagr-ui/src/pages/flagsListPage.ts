@@ -2,9 +2,9 @@ import * as crudApi from '@/api/crud'
 import type { Router } from 'vue-router'
 import type { CreateFlagPayload, Flag, FlagSnapshot } from '@/api/types'
 import { requireFlagId } from '@/api/types'
-import { confirmAndRunApi, type ConfirmVm } from '@/helpers/runApi'
-import { runApi } from '@/helpers/runApi'
+import { confirmAndRunApi, runApi, type ConfirmVm } from '@/helpers/runApi'
 
+/** Flag list, newest first, with the snapshot max ID read before it. Every flag change bumps that ID. */
 export interface FlagsCache {
   flags: Flag[]
   maxSnapshotID: number
@@ -36,23 +36,38 @@ export interface FlagsListVm extends ConfirmVm {
   newFlag: { description: string }
 }
 
+/** Only the latest refresh may update the page and the cache. */
+let latestRefresh = 0
+
 export function refreshFlags(vm: FlagsListVm): void {
+  const refresh = ++latestRefresh
   const cachedId = getFlagsCache()?.maxSnapshotID
   runApi(vm, crudApi.listFlagsIfStale(cachedId), {
     onSuccess: (result) => {
+      if (refresh !== latestRefresh) return
       vm.loadFailed = false
-      if (!result) return
-      setFlagsCache(result)
-      vm.flags = result.flags
+      if (result) setFlagsCache(result)
+      // No result means the cache is current, but this page may not show it yet.
+      vm.flags = result?.flags ?? getFlagsCache()?.flags ?? vm.flags
       vm.loaded = true
     },
     // End the loading state on failure: an explicit error state beats an
     // endless spinner, and a later evalOnlyMode flip can refetch.
     onFailure: () => {
+      if (refresh !== latestRefresh) return
       vm.loaded = true
       vm.loadFailed = true
     },
   })
+}
+
+/**
+ * Show a created or restored flag at once, then refresh. The refresh supersedes one already in
+ * flight, whose list may predate the flag. Copies the array because the cache shares it.
+ */
+function showNewFlag(vm: FlagsListVm, flag: Flag): void {
+  vm.flags = [flag, ...vm.flags.filter((el) => el.id !== flag.id)]
+  refreshFlags(vm)
 }
 
 export function mountFlagsList(vm: FlagsListVm): void {
@@ -69,7 +84,7 @@ export function createFlag(vm: FlagsListVm, params?: Partial<CreateFlagPayload>)
     onSuccess: (flag) => {
       vm.newFlag.description = ''
       vm.showCreateModal = false
-      vm.flags.unshift(flag)
+      showNewFlag(vm, flag)
     },
   })
 }
@@ -79,15 +94,16 @@ export function createBooleanFlag(vm: FlagsListVm): void {
 }
 
 export function restoreFlag(vm: FlagsListVm, row: Flag): void {
+  const flagId = requireFlagId(row)
   confirmAndRunApi(
     vm,
     'This will recover the deleted flag. Continue?',
-    crudApi.restoreFlag(requireFlagId(row)),
+    () => crudApi.restoreFlag(flagId),
     {
       successMessage: 'Flag restored',
       onSuccess: (flag) => {
-        vm.flags.push(flag)
         vm.deletedFlags = vm.deletedFlags.filter((el) => el.id !== flag.id)
+        showNewFlag(vm, flag)
       },
     },
   )

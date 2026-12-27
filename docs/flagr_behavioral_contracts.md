@@ -122,7 +122,7 @@ JSON format and workflow: [JSON flag source](flagr_json_flag_spec.md). Route set
 - Poll interval: `FLAGR_EVALCACHE_REFRESHINTERVAL` (default `3s`)
 - Fetch timeout: `FLAGR_EVALCACHE_REFRESHTIMEOUT` (default `59s`)
 
-In database mode, every mutating write creates a `flag_snapshot` row. EvalCache checks `MAX(flag_snapshot.id)` and skips reload when unchanged. External tools can poll `GET /api/v1/flags/snapshots/max_id`.
+In database mode, every mutating write creates a `flag_snapshot` row. EvalCache sums the newest 100 snapshot IDs and skips reload when the sum is unchanged. Unlike `MAX(id)`, the sum catches concurrent writes that commit out of ID order. External tools can poll `GET /api/v1/flags/snapshots/max_id`.
 
 In eval-only mode, there is no snapshot table. EvalCache fetches the JSON source on every poll interval.
 

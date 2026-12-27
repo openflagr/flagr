@@ -25,6 +25,7 @@ function minimalVm(overrides: Partial<FlagPageVm> = {}): FlagPageVm {
     flagPageLoadGen: 0,
     flagSnapshots: [{ id: 1 }],
     pendingSnapshotScrollId: null,
+    dialogDeleteFlagVisible: true,
     dialogDuplicateFlagVisible: true,
     dialogEditDistributionOpen: true,
     dialogCreateSegmentOpen: true,
@@ -64,6 +65,7 @@ describe('mountFlagPage', () => {
     expect(vm.historyKey).toBe(1)
     expect(vm.flagSnapshots).toEqual([])
     expect(vm.pendingSnapshotScrollId).toBeNull()
+    expect(vm.dialogDeleteFlagVisible).toBe(false)
     expect(vm.dialogDuplicateFlagVisible).toBe(false)
     expect(vm.dialogEditDistributionOpen).toBe(false)
     expect(vm.dialogCreateSegmentOpen).toBe(false)

@@ -318,9 +318,13 @@ ol { margin: 0; padding-left: 20px; }
   .el-button.is-disabled {
     opacity: 0.45;
   }
-  .el-button--primary.is-disabled {
+  .el-button--primary.is-disabled:not(.is-plain) {
     background-color: var(--el-button-disabled-bg-color, var(--el-fill-color));
     border-color: var(--el-button-disabled-border-color, var(--el-border-color-light));
+  }
+  // The default disabled text is too pale to read once dimmed.
+  .el-button--primary.is-plain.is-disabled {
+    color: var(--el-color-primary);
   }
 
   // --- Reduced motion (only when the user prefers it) ---

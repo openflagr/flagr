@@ -30,6 +30,19 @@ Build the Go server, run UI lint, typecheck, and Vitest, then run Playwright:
 make test-e2e
 ```
 
+Each run uses its own free ports and temporary database, so you can keep `make start` running or test several worktrees at once. Use one run per worktree at a time.
+
+To run one spec again without the checks:
+
+```bash
+cd browser/flagr-ui
+npx playwright test smoke
+```
+
+- **Go changes:** run `make build` first.
+- **Slow computer:** use fewer workers, for example `PW_WORKERS=1`.
+- **Chromium does not start on Linux:** run `npx playwright install-deps chromium`.
+
 UI architecture: [`docs/plans/2026-06-26-001-migrate-flagr-ui-js-to-ts-plan.md`](https://github.com/openflagr/flagr/blob/main/docs/plans/2026-06-26-001-migrate-flagr-ui-js-to-ts-plan.md).
 
 ## Integration tests

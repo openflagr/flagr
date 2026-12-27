@@ -15,7 +15,7 @@
       >
         <div class="dist-variant-header">
           <el-checkbox
-            :checked="!!draft[String(variant.id)]"
+            :model-value="!!draft[String(variant.id)]"
             @change="(e: boolean) => selectVariant(e, variant)"
           />
           <span class="dist-variant-key">{{ variant.key }}</span>

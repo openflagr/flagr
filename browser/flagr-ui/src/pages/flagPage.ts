@@ -31,10 +31,9 @@ import {
   requireVariantId,
   isIdentifiedSegment,
 } from '@/api/types'
-import { confirmAndRunApi, type ConfirmVm } from '@/helpers/runApi'
+import { confirmAndRunApi, runApi, type ConfirmVm } from '@/helpers/runApi'
 import { evalOnlyMode } from '@/helpers/serverMode'
 import { materializeConstraintForApi } from '@/helpers/constraintOperatorSugar'
-import { runApi } from '@/helpers/runApi'
 import { SNAPSHOT_HIGHLIGHT_MS } from '@/helpers/copyText'
 import {
   FLAG_TAB_CONFIG,
@@ -49,8 +48,6 @@ export const SNAPSHOT_NOT_FOUND_MESSAGE = 'Snapshot not found on this flag'
 export interface FlagPageVm extends ConfirmVm {
   $router: Router
   flagId: string
-  /** Bumped on each route flagId change; mountFlagPage ignores stale responses. */
-  flagPageLoadGen?: number
   flag: FlagView
   newSegment: { description: string; rolloutPercent: number }
   newTag: { value: string }
@@ -59,6 +56,7 @@ export interface FlagPageVm extends ConfirmVm {
   entityTypes: EntityTypeOption[]
   allowCreateEntityType: boolean
   dialogCreateSegmentOpen: boolean
+  dialogDeleteFlagVisible: boolean
   dialogDuplicateFlagVisible: boolean
   dialogEditDistributionOpen: boolean
   selectedSegment: Segment | null
@@ -102,22 +100,17 @@ function showDuplicateSuccessToast(vm: FlagPageVm, cloneId: number): void {
 }
 
 
-export function reloadFlag(vm: FlagPageVm): void {
-  runApi(vm, crudApi.getFlag(vm.flagId), {
-    onSuccess: (data) => {
-      vm.flag = normalizeFlag(data)
-      vm.loaded = true
-    },
-  })
+/** Deletes remove the item locally: reloading the flag would discard other unsaved edits. */
+function withoutId<T extends { id?: number }>(items: T[] | undefined, id: number): T[] {
+  return (items ?? []).filter((item) => item.id !== id)
 }
-
 
 export function deleteFlag(vm: FlagPageVm): void {
   const id = vm.flagId
   runApi(vm, crudApi.deleteFlag(id), {
+    successMessage: `You deleted flag ${id}`,
     onSuccess: () => {
       vm.$router.replace({ name: 'home' })
-      vm.$message.success(`You deleted flag ${id}`)
     },
   })
 }
@@ -172,15 +165,14 @@ export function handleUpdateFlag(vm: FlagPageVm, patch: Partial<FlagView>): void
 
 export function handleCreateTag(vm: FlagPageVm, { value }: { value: string }): void {
   vm.newTag.value = value
-  runApi(vm, crudApi.createTagAndRefreshAllTags(vm.flagId, value), {
+  runApi(vm, crudApi.createTag(vm.flagId, value), {
     successMessage: 'new tag created',
-    onSuccess: ({ tag, allTags }) => {
+    onSuccess: (tag) => {
       vm.newTag = { ...DEFAULT_TAG }
-      if (!vm.flag.tags.some((t) => t.value === tag.value)) {
-        vm.flag.tags.push(tag)
+      for (const tags of [vm.flag.tags, vm.allTags]) {
+        if (!tags.some((t) => t.value === tag.value)) tags.push(tag)
       }
       vm.tagInputVisible = false
-      vm.allTags = allTags
     },
   })
 }
@@ -195,17 +187,19 @@ export function handleShowTagInput(vm: FlagPageVm): void {
 }
 
 export function deleteTag(vm: FlagPageVm, tag: Tag): void {
+  const { flagId } = vm
   const tagId = requireTagId(tag)
   confirmAndRunApi(
     vm,
     `Are you sure you want to delete tag #${tag.value}`,
-    crudApi.deleteTagAndReload(vm.flagId, tagId), {
-    successMessage: 'tag deleted',
-    onSuccess: ({ flag, allTags }) => {
-      vm.flag = normalizeFlag(flag)
-      vm.allTags = allTags
+    () => crudApi.deleteTag(flagId, tagId),
+    {
+      successMessage: 'tag deleted',
+      onSuccess: () => {
+        vm.flag.tags = withoutId(vm.flag.tags, tagId)
+      },
     },
-  })
+  )
 }
 
 export function handleCreateVariant(vm: FlagPageVm, { key }: { key: string }): void {
@@ -256,6 +250,7 @@ export function putVariant(vm: FlagPageVm, variant: Variant): void {
 }
 
 export function deleteVariant(vm: FlagPageVm, variant: Variant): void {
+  const { flagId } = vm
   const variantId = requireVariantId(variant)
   if (variantUsedInDistribution(vm.flag, variantId)) {
     vm.$message.warning(
@@ -266,10 +261,12 @@ export function deleteVariant(vm: FlagPageVm, variant: Variant): void {
   confirmAndRunApi(
     vm,
     `Are you sure you want to delete variant #${variant.id} [${variant.key}]`,
-    crudApi.deleteVariant(vm.flagId, variantId),
+    () => crudApi.deleteVariant(flagId, variantId),
     {
       successMessage: 'variant deleted',
-      onSuccess: () => reloadFlag(vm),
+      onSuccess: () => {
+        vm.flag.variants = withoutId(vm.flag.variants, variantId)
+      },
     },
   )
 }
@@ -298,13 +295,17 @@ export function putSegment(vm: FlagPageVm, segment: Segment): void {
 }
 
 export function deleteSegment(vm: FlagPageVm, segment: Segment): void {
+  const { flagId } = vm
+  const segmentId = requireSegmentId(segment)
   confirmAndRunApi(
     vm,
     'Are you sure you want to delete this segment?',
-    crudApi.deleteSegment(vm.flagId, requireSegmentId(segment)),
+    () => crudApi.deleteSegment(flagId, segmentId),
     {
       successMessage: 'segment deleted',
-      onSuccess: () => reloadFlag(vm),
+      onSuccess: () => {
+        vm.flag.segments = withoutId(vm.flag.segments, segmentId)
+      },
     },
   )
 }
@@ -390,17 +391,18 @@ export function deleteConstraint(
   vm: FlagPageVm,
   { segment, constraint }: { segment: Segment; constraint: Constraint },
 ): void {
+  const { flagId } = vm
+  const segmentId = requireSegmentId(segment)
+  const constraintId = requireConstraintId(constraint)
   confirmAndRunApi(
     vm,
     'Are you sure you want to delete this constraint?',
-    crudApi.deleteConstraint(
-      vm.flagId,
-      requireSegmentId(segment),
-      requireConstraintId(constraint),
-    ),
+    () => crudApi.deleteConstraint(flagId, segmentId, constraintId),
     {
       successMessage: 'constraint deleted',
-      onSuccess: () => reloadFlag(vm),
+      onSuccess: () => {
+        segment.constraints = withoutId(segment.constraints, constraintId)
+      },
     },
   )
 }
@@ -569,21 +571,17 @@ export function mountFlagPage(vm: FlagPageVm, routeQuery?: Record<string, unknow
   vm.historyKey++
   vm.flagSnapshots = []
   vm.pendingSnapshotScrollId = null
+  vm.dialogDeleteFlagVisible = false
   vm.dialogDuplicateFlagVisible = false
   vm.dialogEditDistributionOpen = false
   vm.dialogCreateSegmentOpen = false
   vm.selectedSegment = null
   vm.duplicateInFlight = false
 
-  const flagId = vm.flagId
-  const gen = vm.flagPageLoadGen ?? 0
   // No onFailure that sets `loaded`: the Flag.vue evalOnlyMode watcher relies
   // on `loaded` staying false to re-run this mount after a late /health.
-  runApi(vm, crudApi.loadFlagPageContext(flagId), {
+  runApi(vm, crudApi.loadFlagPageContext(vm.flagId), {
     onSuccess: (load) => {
-      if (vm.flagId !== flagId || (vm.flagPageLoadGen ?? 0) !== gen) {
-        return
-      }
       vm.flag = normalizeFlag(load.flag)
       vm.loaded = true
       vm.allTags = load.allTags

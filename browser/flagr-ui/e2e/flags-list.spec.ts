@@ -133,4 +133,30 @@ test.describe('Flag list cache & snapshot max-id', () => {
     await page.goto('/')
     await expect(page.locator('[data-testid="flags-table"]')).toContainText(desc, { timeout: 10000 })
   })
+
+  test('cached list shows changes made while it was off screen', async ({ page }) => {
+    const flag = await createFlag()
+    createdId = flag.id
+    const row = page.locator('[data-testid="flags-table"]')
+    const showList = () => page.locator('.navbar-brand').click()
+
+    await page.goto('/')
+    await expect(row).toContainText(flag.description!, { timeout: 10000 })
+
+    // Hash navigation keeps the module-level cache; a page load would drop it.
+    await page.evaluate((id) => { location.hash = `#/flags/${id}` }, flag.id)
+    await expect(page.locator('input[data-testid="flag-key-input"]')).toBeVisible({ timeout: 10000 })
+    const renamed = `renamed-${Date.now()}`
+    const res = await page.request.put(`${API}/flags/${flag.id}`, { data: { description: renamed } })
+    expect(res.ok()).toBeTruthy()
+    await showList()
+    await expect(row).toContainText(renamed, { timeout: 5000 })
+
+    await page.evaluate((id) => { location.hash = `#/flags/${id}` }, flag.id)
+    await page.locator('[data-testid="delete-flag-btn"]').click()
+    await page.getByRole('dialog', { name: 'Delete Flag' }).getByRole('button', { name: 'Confirm' }).click()
+    await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText(renamed)).toHaveCount(0, { timeout: 5000 })
+    createdId = null
+  })
 })

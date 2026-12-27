@@ -21,6 +21,8 @@ export interface ElementMessageApi extends MessageApi {
 
 export interface RunApiVm {
   $message: ElementMessageApi
+  /** Bumped when the page moves on to another flag. */
+  flagPageLoadGen?: number
 }
 
 /**
@@ -61,21 +63,24 @@ export function presentUnknownFailure(cause: unknown, message: MessageApi): void
   presentApiError(ensureApiError(cause), message)
 }
 
+/** Callbacks are skipped if the page has moved on to another flag by the time the response arrives. Messages still show. */
 export function runApi<A>(
   vm: RunApiVm,
   promise: Promise<ApiResult<A>>,
   options: RunApiOptions<A> = {},
 ): void {
+  const gen = vm.flagPageLoadGen
   void promise.then((result) => {
+    const isCurrent = vm.flagPageLoadGen === gen
     if (!result.ok) {
-      options.onFailure?.()
+      if (isCurrent) options.onFailure?.()
       presentApiError(result.error, vm.$message)
       return
     }
     if (options.successMessage) {
       vm.$message.success(options.successMessage)
     }
-    options.onSuccess?.(result.value)
+    if (isCurrent) options.onSuccess?.(result.value)
   })
 }
 
@@ -91,10 +96,11 @@ export interface ConfirmVm extends RunApiVm {
   ) => Promise<void>
 }
 
+/** `request` is a function so that nothing is sent until the user confirms. */
 export function confirmAndRunApi<A>(
   vm: ConfirmVm,
   confirmMessage: string,
-  promise: Promise<ApiResult<A>>,
+  request: () => Promise<ApiResult<A>>,
   options: RunApiOptions<A> = {},
 ): void {
   vm.$confirm(confirmMessage, 'Warning', {
@@ -102,6 +108,6 @@ export function confirmAndRunApi<A>(
     cancelButtonText: 'Cancel',
     type: 'warning',
   })
-    .then(() => runApi(vm, promise, options))
+    .then(() => runApi(vm, request(), options))
     .catch(() => {})
 }
