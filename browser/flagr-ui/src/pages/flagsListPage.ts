@@ -2,8 +2,7 @@ import * as crudApi from '@/api/crud'
 import type { Router } from 'vue-router'
 import type { CreateFlagPayload, Flag } from '@/api/types'
 import { requireFlagId } from '@/api/types'
-import { confirmAndRunApi, type ConfirmVm } from '@/helpers/runApi'
-import { runApi } from '@/helpers/runApi'
+import { confirmAndRunApi, runApi, type ConfirmVm } from '@/helpers/runApi'
 
 export interface FlagsCache {
   flags: Flag[]
@@ -75,10 +74,11 @@ export function createBooleanFlag(vm: FlagsListVm): void {
 }
 
 export function restoreFlag(vm: FlagsListVm, row: Flag): void {
+  const flagId = requireFlagId(row)
   confirmAndRunApi(
     vm,
     'This will recover the deleted flag. Continue?',
-    crudApi.restoreFlag(requireFlagId(row)),
+    () => crudApi.restoreFlag(flagId),
     {
       successMessage: 'Flag restored',
       onSuccess: (flag) => {

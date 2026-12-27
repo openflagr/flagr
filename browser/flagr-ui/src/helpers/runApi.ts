@@ -91,10 +91,11 @@ export interface ConfirmVm extends RunApiVm {
   ) => Promise<void>
 }
 
+/** `request` is a function so that nothing is sent until the user confirms. */
 export function confirmAndRunApi<A>(
   vm: ConfirmVm,
   confirmMessage: string,
-  promise: Promise<ApiResult<A>>,
+  request: () => Promise<ApiResult<A>>,
   options: RunApiOptions<A> = {},
 ): void {
   vm.$confirm(confirmMessage, 'Warning', {
@@ -102,6 +103,6 @@ export function confirmAndRunApi<A>(
     cancelButtonText: 'Cancel',
     type: 'warning',
   })
-    .then(() => runApi(vm, promise, options))
+    .then(() => runApi(vm, request(), options))
     .catch(() => {})
 }

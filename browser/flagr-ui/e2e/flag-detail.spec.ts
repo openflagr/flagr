@@ -190,6 +190,25 @@ test.describe('Flag detail page', () => {
     await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 5000 })
   })
 
+  test('cancelling segment deletion keeps the segment', async ({ page }) => {
+    flag = await createFlag()
+    const seg = await createSegment(flag.id, `keep-${Date.now()}`)
+    const deleteRequests: string[] = []
+    page.on('request', (req) => {
+      if (req.method() === 'DELETE') deleteRequests.push(req.url())
+    })
+    await page.goto(`/#/flags/${flag.id}`)
+    await expect(page.locator('input[data-testid="flag-key-input"]')).toBeVisible({ timeout: 10000 })
+    await page.locator('[data-testid="delete-segment-btn"]').first().click()
+    const dialog = page.locator('.el-message-box')
+    await expect(dialog).toBeVisible({ timeout: 5000 })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).not.toBeVisible({ timeout: 5000 })
+    expect(deleteRequests).toEqual([])
+    const updated = await getFlag(flag.id)
+    expect(updated.segments?.map((s) => s.id)).toEqual([seg.id])
+  })
+
   test('existing constraints are displayed', async ({ page }) => {
     flag = await createFlag()
     const seg = await createSegment(flag.id, `cstr-${Date.now()}`)

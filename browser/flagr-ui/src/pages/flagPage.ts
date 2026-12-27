@@ -31,10 +31,9 @@ import {
   requireVariantId,
   isIdentifiedSegment,
 } from '@/api/types'
-import { confirmAndRunApi, type ConfirmVm } from '@/helpers/runApi'
+import { confirmAndRunApi, runApi, type ConfirmVm } from '@/helpers/runApi'
 import { evalOnlyMode } from '@/helpers/serverMode'
 import { materializeConstraintForApi } from '@/helpers/constraintOperatorSugar'
-import { runApi } from '@/helpers/runApi'
 import { SNAPSHOT_HIGHLIGHT_MS } from '@/helpers/copyText'
 import {
   FLAG_TAB_CONFIG,
@@ -195,17 +194,20 @@ export function handleShowTagInput(vm: FlagPageVm): void {
 }
 
 export function deleteTag(vm: FlagPageVm, tag: Tag): void {
+  const { flagId } = vm
   const tagId = requireTagId(tag)
   confirmAndRunApi(
     vm,
     `Are you sure you want to delete tag #${tag.value}`,
-    crudApi.deleteTagAndReload(vm.flagId, tagId), {
-    successMessage: 'tag deleted',
-    onSuccess: ({ flag, allTags }) => {
-      vm.flag = normalizeFlag(flag)
-      vm.allTags = allTags
+    () => crudApi.deleteTagAndReload(flagId, tagId),
+    {
+      successMessage: 'tag deleted',
+      onSuccess: ({ flag, allTags }) => {
+        vm.flag = normalizeFlag(flag)
+        vm.allTags = allTags
+      },
     },
-  })
+  )
 }
 
 export function handleCreateVariant(vm: FlagPageVm, { key }: { key: string }): void {
@@ -256,6 +258,7 @@ export function putVariant(vm: FlagPageVm, variant: Variant): void {
 }
 
 export function deleteVariant(vm: FlagPageVm, variant: Variant): void {
+  const { flagId } = vm
   const variantId = requireVariantId(variant)
   if (variantUsedInDistribution(vm.flag, variantId)) {
     vm.$message.warning(
@@ -266,7 +269,7 @@ export function deleteVariant(vm: FlagPageVm, variant: Variant): void {
   confirmAndRunApi(
     vm,
     `Are you sure you want to delete variant #${variant.id} [${variant.key}]`,
-    crudApi.deleteVariant(vm.flagId, variantId),
+    () => crudApi.deleteVariant(flagId, variantId),
     {
       successMessage: 'variant deleted',
       onSuccess: () => reloadFlag(vm),
@@ -298,10 +301,12 @@ export function putSegment(vm: FlagPageVm, segment: Segment): void {
 }
 
 export function deleteSegment(vm: FlagPageVm, segment: Segment): void {
+  const { flagId } = vm
+  const segmentId = requireSegmentId(segment)
   confirmAndRunApi(
     vm,
     'Are you sure you want to delete this segment?',
-    crudApi.deleteSegment(vm.flagId, requireSegmentId(segment)),
+    () => crudApi.deleteSegment(flagId, segmentId),
     {
       successMessage: 'segment deleted',
       onSuccess: () => reloadFlag(vm),
@@ -390,14 +395,13 @@ export function deleteConstraint(
   vm: FlagPageVm,
   { segment, constraint }: { segment: Segment; constraint: Constraint },
 ): void {
+  const { flagId } = vm
+  const segmentId = requireSegmentId(segment)
+  const constraintId = requireConstraintId(constraint)
   confirmAndRunApi(
     vm,
     'Are you sure you want to delete this constraint?',
-    crudApi.deleteConstraint(
-      vm.flagId,
-      requireSegmentId(segment),
-      requireConstraintId(constraint),
-    ),
+    () => crudApi.deleteConstraint(flagId, segmentId, constraintId),
     {
       successMessage: 'constraint deleted',
       onSuccess: () => reloadFlag(vm),
