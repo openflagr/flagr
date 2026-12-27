@@ -56,23 +56,16 @@ type EvalCache struct {
 	// configured file or HTTP endpoint.
 	fetcher evalCacheFetcher
 
-	// lastSnapshotVersion is the snapshotVersion read before the last successful
+	// lastSnapshotVersion is the snapshot version read before the last successful
 	// reload. The cache short-circuits when this hasn't changed, because every
 	// API mutation that affects eval data creates a snapshot.
-	// maxID > 0 indicates at least one successful load has occurred.
-	lastSnapshotVersion snapshotVersion
+	// A value > 0 indicates at least one successful load has occurred.
+	lastSnapshotVersion uint64
 }
 
-// snapshotVersion changes whenever a flag mutation commits.
-//
-// maxID alone is not enough: MySQL and PostgreSQL assign snapshot IDs at insert
-// time, so of two concurrent mutations the one with the lower ID can commit last
-// and leave MAX(id) unchanged. Each mutation also stores its snapshot ID in
-// flags.snapshot_id in the same transaction, so that late commit changes idSum.
-type snapshotVersion struct {
-	maxID uint
-	idSum uint64
-}
+// snapshotVersionWindow is how many of the newest snapshots getSnapshotVersion sums.
+// A mutation is missed only if this many newer ones commit while it is still open.
+const snapshotVersionWindow = 100
 
 // GetEvalCache gets the EvalCache
 var GetEvalCache = func() *EvalCache {
@@ -187,41 +180,42 @@ func (ec *EvalCache) GetByFlagKeyOrID(keyOrID any) *entity.Flag {
 	return f
 }
 
-// getSnapshotVersion queries the current snapshotVersion. Returns the zero value
-// on error. This is the lightweight change indicator used by the EvalCache to
-// decide whether a full reload is needed.
-func (ec *EvalCache) getSnapshotVersion() snapshotVersion {
+// getSnapshotVersion returns the sum of the newest flag_snapshot IDs, or 0 on error.
+// This is the lightweight change indicator used by the EvalCache to decide whether
+// a full reload is needed. It reads a fixed number of rows through the primary key.
+//
+// MAX(id) is not enough: MySQL and PostgreSQL assign IDs at insert time, so of two
+// concurrent mutations the one with the lower ID can commit last and leave MAX(id)
+// unchanged. The sum increases for every new ID in the window, in any commit order.
+func (ec *EvalCache) getSnapshotVersion() uint64 {
 	// In eval-only mode (json_file, json_http), there is no database.
-	// Return zero so shortCircuitReload never short-circuits, forcing a
+	// Return 0 so shortCircuitReload never short-circuits, forcing a
 	// fresh fetch from the JSON source on every poll interval.
 	if config.Config.EvalOnlyMode {
-		return snapshotVersion{}
+		return 0
 	}
-	var v snapshotVersion
-	err := getDB().Model(&entity.FlagSnapshot{}).
-		Select("COALESCE(MAX(id), 0)").
-		Scan(&v.maxID).Error
-	if err == nil {
-		// Unscoped: deleting a flag also updates its snapshot_id.
-		err = getDB().Unscoped().Model(&entity.Flag{}).
-			Select("COALESCE(SUM(snapshot_id), 0)").
-			Scan(&v.idSum).Error
-	}
-	if err != nil {
+	newest := getDB().Unscoped().Model(&entity.FlagSnapshot{}).
+		Select("id").
+		Order("id DESC").
+		Limit(snapshotVersionWindow)
+	var version uint64
+	if err := getDB().Table("(?) AS newest", newest).
+		Select("COALESCE(SUM(id), 0)").
+		Scan(&version).Error; err != nil {
 		logrus.WithField("err", err).Warn(
 			"failed to query the flag snapshot version, falling back to full reload")
-		return snapshotVersion{}
+		return 0
 	}
-	return v
+	return version
 }
 
 // shortCircuitReload checks whether the cache is still fresh by comparing the
-// current snapshotVersion against the last known value. Returns true when the
+// current snapshot version against the last known value. Returns true when the
 // reload can be skipped.
-func (ec *EvalCache) shortCircuitReload(current snapshotVersion) bool {
+func (ec *EvalCache) shortCircuitReload(current uint64) bool {
 	ec.cacheMutex.RLock()
 	defer ec.cacheMutex.RUnlock()
-	return current == ec.lastSnapshotVersion && ec.lastSnapshotVersion.maxID > 0
+	return current == ec.lastSnapshotVersion && ec.lastSnapshotVersion > 0
 }
 
 // reloadMapCache reloads the evaluation cache from the database. It short-circuits

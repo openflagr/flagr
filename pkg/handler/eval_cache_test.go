@@ -29,7 +29,7 @@ func TestGetByFlagKeyOrID(t *testing.T) {
 	ec := GetEvalCache()
 	// Drop stale fetcher from prior tests; singleton reuses it across package runs.
 	ec.fetcher = nil
-	ec.lastSnapshotVersion = snapshotVersion{}
+	ec.lastSnapshotVersion = 0
 	if err := ec.reloadMapCache(); err != nil {
 		t.Fatalf("reloadMapCache: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestGetByTags(t *testing.T) {
 	ec := GetEvalCache()
 	// Drop stale fetcher from prior tests; singleton reuses it across package runs.
 	ec.fetcher = nil
-	ec.lastSnapshotVersion = snapshotVersion{}
+	ec.lastSnapshotVersion = 0
 	if err := ec.reloadMapCache(); err != nil {
 		t.Fatalf("reloadMapCache: %v", err)
 	}
@@ -102,8 +102,8 @@ func (c *countingFetcher) fetch() ([]entity.Flag, error) {
 // assign snapshot IDs at insert time: the lower ID can commit after the higher one.
 func TestReloadMapCacheOutOfOrderCommit(t *testing.T) {
 	const (
-		lowerSnapshotID  = uint(10)
-		higherSnapshotID = uint(11)
+		lowerSnapshotID  = uint(snapshotVersionWindow + 10)
+		higherSnapshotID = lowerSnapshotID + 1
 	)
 
 	commit := func(t *testing.T, db *gorm.DB, f *entity.Flag, snapshotID uint, description string) {
@@ -144,6 +144,12 @@ func TestReloadMapCacheOutOfOrderCommit(t *testing.T) {
 				fetcher:        spy,
 			}
 
+			// Fill the window, so the late commit displaces an older snapshot.
+			for id := uint(1); id < lowerSnapshotID; id++ {
+				older := &entity.FlagSnapshot{FlagID: first.ID}
+				older.ID = id
+				require.NoError(t, db.Create(older).Error)
+			}
 			commit(t, db, first, higherSnapshotID, "committed first")
 			require.NoError(t, ec.reloadMapCache())
 
@@ -170,12 +176,12 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	defer gostub.StubFunc(&getDB, db).Reset()
 
 	// Create an initial snapshot so MAX(id) > 0 and the short-circuit
-	// guard (maxID > 0) can engage.
+	// guard (lastSnapshotVersion > 0) can engage.
 	entity.SaveFlagSnapshot(db, fixtureFlag.ID, "test",
 		notification.OperationCreate, notification.ComponentFlag, fixtureFlag.ID, fixtureFlag.Key)
 
 	ec := GetEvalCache()
-	ec.lastSnapshotVersion = snapshotVersion{}
+	ec.lastSnapshotVersion = 0
 
 	// Set a spy fetcher to count how many times fetch is called.
 	spy := &countingFetcher{wrapped: &dbFetcher{db: db}}
@@ -185,7 +191,7 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	err := ec.reloadMapCache()
 	assert.NoError(t, err)
 	assert.Equal(t, 1, spy.count, "first call should fetch full data")
-	assert.Greater(t, ec.lastSnapshotVersion.maxID, uint(0), "should track snapshot max ID")
+	assert.Greater(t, ec.lastSnapshotVersion, uint64(0), "should track the snapshot version")
 
 	// 2nd call: must short-circuit (no new snapshot created).
 	err = ec.reloadMapCache()
