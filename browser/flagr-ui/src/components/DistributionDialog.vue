@@ -132,8 +132,8 @@ export default {
       this.draftDirty = true
     },
     handleSave() {
-      this.$emit('save', this.draft)
       this.draftDirty = false
+      this.$emit('save', this.draft, this.markDraftDirty)
     },
     selectVariant($event: boolean, variant: Variant) {
       this.markDraftDirty()

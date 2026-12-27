@@ -2,7 +2,13 @@ import * as crudApi from '@/api/crud'
 import type { Router } from 'vue-router'
 import type { CreateFlagPayload, Flag, FlagSnapshot } from '@/api/types'
 import { requireFlagId } from '@/api/types'
-import { confirmAndRunApi, runApi, type ConfirmVm } from '@/helpers/runApi'
+import {
+  confirmAndRunApi,
+  runApi,
+  runCreateApi,
+  type ConfirmVm,
+  type CreateVm,
+} from '@/helpers/runApi'
 
 /** Flag list, newest first, with the snapshot max ID read before it. Every flag change bumps that ID. */
 export interface FlagsCache {
@@ -20,7 +26,7 @@ export function setFlagsCache(cache: FlagsCache): void {
   flagsCache = cache
 }
 
-export interface FlagsListVm extends ConfirmVm {
+export interface FlagsListVm extends ConfirmVm, CreateVm {
   $router: Router
   flags: Flag[]
   loaded: boolean
@@ -79,7 +85,7 @@ export function createFlag(vm: FlagsListVm, params?: Partial<CreateFlagPayload>)
   const payload: CreateFlagPayload = params
     ? { ...vm.newFlag, ...params }
     : { ...vm.newFlag }
-  runApi(vm, crudApi.createFlag(payload), {
+  runCreateApi(vm, () => crudApi.createFlag(payload), {
     successMessage: 'Flag created',
     onSuccess: (flag) => {
       vm.newFlag.description = ''

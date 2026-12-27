@@ -350,7 +350,7 @@
         <div class="create-flag-option">
           <el-button
             type="primary"
-            :disabled="!newFlag.description"
+            :disabled="!newFlag.description || createInFlight"
             data-testid="create-flag-submit-btn"
             @click="flagsListPage.createFlag(page)"
           >
@@ -362,7 +362,7 @@
           <el-button
             type="primary"
             plain
-            :disabled="!newFlag.description"
+            :disabled="!newFlag.description || createInFlight"
             data-testid="create-boolean-flag-btn"
             @click="flagsListPage.createBooleanFlag(page)"
           >
@@ -427,6 +427,7 @@ export default {
       searchTerm: '',
       debouncedSearchTerm: '',
       showCreateModal: false,
+      createInFlight: false,
       newFlag: {
         description: '',
       },

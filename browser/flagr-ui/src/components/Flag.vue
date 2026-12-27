@@ -54,7 +54,7 @@
         <el-button
           class="width--full"
           type="primary"
-          :disabled="!newSegment.description"
+          :disabled="!newSegment.description || createInFlight"
           data-testid="create-segment-btn"
           @click.prevent="flagPage.createSegment(page)"
         >
@@ -68,7 +68,7 @@
       :flag="flag"
       :initial-distributions="distributionDraft"
       @update:visible="dialogEditDistributionOpen = $event"
-      @save="(d) => flagPage.handleSaveDistribution(page, d)"
+      @save="(d, onFailure) => flagPage.handleSaveDistribution(page, d, onFailure)"
     />
 
     <el-breadcrumb separator="/">
@@ -96,11 +96,11 @@
             :tag-input-visible="tagInputVisible"
             :all-tags="allTags"
             @toggle-enabled="(c) => flagPage.handleToggleEnabled(page, c)"
-            @save-flag="flagPage.putFlag(page)"
+            @save-flag="(onFailure) => flagPage.putFlag(page, onFailure)"
             @update-flag="(p) => flagPage.handleUpdateFlag(page, p)"
             @toggle-notes="showMdEditor = !showMdEditor"
             @delete-tag="(tag) => flagPage.deleteTag(page, tag)"
-            @create-tag="(p) => flagPage.handleCreateTag(page, p)"
+            @create-tag="(p, onCreated) => flagPage.handleCreateTag(page, p, onCreated)"
             @cancel-create-tag="flagPage.handleCancelCreateTag(page)"
             @show-tag-input="flagPage.handleShowTagInput(page)"
           />
@@ -108,9 +108,10 @@
           <variants-section
             :variants="flag.variants"
             :readonly="evalOnlyMode"
-            @create-variant="(p) => flagPage.handleCreateVariant(page, p)"
+            :create-in-flight="createInFlight"
+            @create-variant="(p, onCreated) => flagPage.handleCreateVariant(page, p, onCreated)"
             @update-variant-key="(p) => flagPage.handleUpdateVariantKey(page, p)"
-            @save-variant="(v) => flagPage.putVariant(page, v)"
+            @save-variant="(v, onFailure) => flagPage.putVariant(page, v, onFailure)"
             @delete-variant="(v) => flagPage.deleteVariant(page, v)"
             @attachment-change="(p) => flagPage.handleVariantAttachmentChange(page, p)"
           />
@@ -119,15 +120,16 @@
             :segments="flag.segments ?? []"
             :readonly="evalOnlyMode"
             :operator-options="operatorOptions"
-            @reorder="(s) => flagPage.handleReorderSegments(page, s)"
+            :create-in-flight="createInFlight"
+            @reorder="(s, onFailure) => flagPage.handleReorderSegments(page, s, onFailure)"
             @move-up="(el, i) => flagPage.moveSegmentUp(page, el, i)"
             @move-down="(el, i) => flagPage.moveSegmentDown(page, el, i)"
             @new-segment="dialogCreateSegmentOpen = true"
-            @save-segment="(s) => flagPage.putSegment(page, s)"
+            @save-segment="(s, onFailure) => flagPage.putSegment(page, s, onFailure)"
             @delete-segment="(s) => flagPage.deleteSegment(page, s)"
             @update-segment-field="(p) => flagPage.handleUpdateSegmentField(page, p)"
-            @create-constraint="(p) => flagPage.createConstraint(page, p)"
-            @save-constraint="(p) => flagPage.putConstraint(page, p)"
+            @create-constraint="(p, onCreated) => flagPage.createConstraint(page, p, onCreated)"
+            @save-constraint="(p, onFailure) => flagPage.putConstraint(page, p, onFailure)"
             @delete-constraint="(p) => flagPage.deleteConstraint(page, p)"
             @update-constraint-field="(p) => flagPage.handleUpdateConstraintField(page, p)"
             @edit-distribution="(s) => flagPage.handleEditDistribution(page, s)"
@@ -266,6 +268,7 @@ export default {
       flagId: '',
       flagPageLoadGen: 0,
       duplicateInFlight: false,
+      createInFlight: false,
       dialogDeleteFlagVisible: false,
       dialogDuplicateFlagVisible: false,
       dialogEditDistributionOpen: false,

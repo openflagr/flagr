@@ -3,6 +3,7 @@ import type { FlagPageVm } from './flagPage'
 import {
   applyDeepLink,
   mountFlagPage,
+  putVariant,
   scrollToSnapshot,
 } from './flagPage'
 import { SNAPSHOT_HIGHLIGHT_MS } from '@/helpers/copyText'
@@ -53,6 +54,7 @@ describe('mountFlagPage', () => {
   it('resets route-local state and bumps flagPageLoadGen', () => {
     const vm = minimalVm({
       flagPageLoadGen: 3,
+      createInFlight: true,
       activeTab: FLAG_TAB_HISTORY,
       pendingSnapshotScrollId: 9,
     })
@@ -71,6 +73,7 @@ describe('mountFlagPage', () => {
     expect(vm.dialogCreateSegmentOpen).toBe(false)
     expect(vm.selectedSegment).toBeNull()
     expect(vm.duplicateInFlight).toBe(false)
+    expect(vm.createInFlight).toBe(false)
   })
 })
 
@@ -154,5 +157,14 @@ describe('scrollToSnapshot', () => {
   it('returns false when the snapshot node is missing', () => {
     vi.stubGlobal('document', { getElementById: () => null })
     expect(scrollToSnapshot(999)).toBe(false)
+  })
+})
+
+describe('putVariant', () => {
+  it('reports failure when the attachment is invalid', () => {
+    const vm = minimalVm()
+    const onFailure = vi.fn()
+    putVariant(vm, { id: 1, key: 'v', attachmentValid: false }, onFailure)
+    expect(onFailure).toHaveBeenCalledOnce()
   })
 })

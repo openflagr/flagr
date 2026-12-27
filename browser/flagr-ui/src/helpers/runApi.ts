@@ -84,6 +84,32 @@ export function runApi<A>(
   })
 }
 
+export interface CreateVm extends RunApiVm {
+  createInFlight: boolean
+}
+
+/** Runs a create request unless one is already in flight, so a double click creates one item. */
+export function runCreateApi<A>(
+  vm: CreateVm,
+  request: () => Promise<ApiResult<A>>,
+  options: RunApiOptions<A> = {},
+): void {
+  if (vm.createInFlight) return
+  const promise = request()
+  vm.createInFlight = true
+  runApi(vm, promise, {
+    ...options,
+    onSuccess: (value) => {
+      vm.createInFlight = false
+      options.onSuccess?.(value)
+    },
+    onFailure: () => {
+      vm.createInFlight = false
+      options.onFailure?.()
+    },
+  })
+}
+
 export interface ConfirmVm extends RunApiVm {
   $confirm: (
     message: string,

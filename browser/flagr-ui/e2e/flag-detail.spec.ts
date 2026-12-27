@@ -588,6 +588,100 @@ test.describe('Flag detail page', () => {
     await expectSelected(true)
   })
 
+  test('failed saves stay marked as unsaved', async ({ page }) => {
+    flag = await createFlagWithVariants()
+    const seg = await createSegment(flag.id!, 'seg')
+    await createConstraint(flag.id!, seg.id!)
+    await page.route(`**/flags/${flag.id}**`, (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({ status: 500, json: { message: 'save failed' } })
+        : route.fallback(),
+    )
+    await page.goto(`/#/flags/${flag.id}`)
+    await expect(page.locator('input[data-testid="flag-key-input"]')).toBeVisible({ timeout: 10000 })
+
+    for (const [input, save] of [
+      ['flag-desc-input', 'save-flag-btn'],
+      ['variant-key-input', 'save-variant-btn'],
+      ['segment-desc-input', 'save-segment-btn'],
+      ['constraint-prop-input', 'save-constraint-btn'],
+    ]) {
+      await page.locator(`input[data-testid="${input}"]`).first().fill('edited')
+      const btn = page.locator(`[data-testid="${save}"]`).first()
+      const response = page.waitForResponse((r) => r.request().method() === 'PUT')
+      await btn.click()
+      await response
+      await expect(btn).toHaveText('Save *')
+    }
+  })
+
+  test('failed creates keep the typed input', async ({ page }) => {
+    flag = await createFlag()
+    await createSegment(flag.id!, 'seg')
+    await page.route(`**/flags/${flag.id}/**`, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 500, json: { message: 'create failed' } })
+        : route.fallback(),
+    )
+    await page.goto(`/#/flags/${flag.id}`)
+    const variantInput = page.locator('input[data-testid="new-variant-input"]')
+    await variantInput.fill('my-variant')
+    await page.locator('[data-testid="create-variant-btn"]').click()
+    await expect(page.locator('.el-message--error')).toHaveCount(1)
+    await expect(variantInput).toHaveValue('my-variant')
+
+    const propInput = page.locator('input[data-testid="new-constraint-prop-input"]')
+    await propInput.fill('region')
+    await page.locator('[data-testid="new-constraint-op-select"]').click()
+    await page.locator('[data-testid="constraint-op-option-EQ"]').first().click()
+    await page.locator('input[data-testid="new-constraint-value-input"]').fill('"EU"')
+    const response = page.waitForResponse((r) => r.url().endsWith('/constraints'))
+    await page.locator('[data-testid="add-constraint-btn"]').click()
+    await response
+    await expect(page.locator('[data-testid="add-constraint-btn"]')).toBeEnabled()
+    await expect(propInput).toHaveValue('region')
+  })
+
+  test('creating a variant keeps a key typed while the request is in flight', async ({ page }) => {
+    flag = await createFlag()
+    const { promise: held, resolve: release } = Promise.withResolvers<void>()
+    await page.route(`**/flags/${flag.id}/variants`, async (route) => {
+      await held
+      await route.fallback()
+    })
+    await page.goto(`/#/flags/${flag.id}`)
+    const input = page.locator('input[data-testid="new-variant-input"]')
+    const createBtn = page.locator('[data-testid="create-variant-btn"]')
+    await input.fill('first')
+    await createBtn.click()
+    await expect(createBtn).toBeDisabled()
+    await input.fill('second')
+    release()
+    await expect(createBtn).toBeEnabled()
+    await expect(input).toHaveValue('second')
+  })
+
+  test('double-clicking create segment creates one segment', async ({ page }) => {
+    flag = await createFlag()
+    // Hold the first request so the dialog is still open for the second click.
+    let posts = 0
+    const { promise: held, resolve: release } = Promise.withResolvers<void>()
+    await page.route(`**/flags/${flag.id}/segments`, async (route) => {
+      posts++
+      await held
+      await route.fallback()
+    })
+    await page.goto(`/#/flags/${flag.id}`)
+    await page.locator('[data-testid="open-new-segment-btn"]').click()
+    await page.locator('[data-testid="new-segment-desc-input"]').fill('once')
+    await page.locator('[data-testid="create-segment-btn"]').dblclick()
+    release()
+    await expect(page.locator('.el-dialog')).not.toBeVisible({ timeout: 5000 })
+    await page.waitForLoadState('networkidle')
+    expect(posts).toBe(1)
+    expect((await getFlag(flag.id!)).segments).toHaveLength(1)
+  })
+
   test('can duplicate flag from detail page', async ({ page }) => {
     const sourceDesc = `dup-source-${Date.now()}`
     flag = await createFlagWithVariants({ description: sourceDesc })
