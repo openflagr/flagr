@@ -28,6 +28,23 @@ describe('runApi', () => {
     })
   })
 
+  it.each([
+    { name: 'success', result: ok({ id: 1 }) },
+    { name: 'failure', result: err(new ApiHttpError(500, 'boom')) },
+  ])('skips callbacks but shows the message for a late $name', async ({ result }) => {
+    const vm = testVm({ flagPageLoadGen: 1 })
+    const callbacks = { onSuccess: vi.fn(), onFailure: vi.fn() }
+
+    runApi(vm, Promise.resolve(result), { ...callbacks, successMessage: 'done' })
+    vm.flagPageLoadGen = 2
+
+    await vi.waitFor(() => {
+      expect(result.ok ? vm.$message.success : vm.$message.error).toHaveBeenCalledOnce()
+    })
+    expect(callbacks.onSuccess).not.toHaveBeenCalled()
+    expect(callbacks.onFailure).not.toHaveBeenCalled()
+  })
+
   it('calls onSuccess when result is ok', async () => {
     const onSuccess = vi.fn()
     const vm = testVm()
