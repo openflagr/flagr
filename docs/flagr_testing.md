@@ -30,6 +30,10 @@ Build the Go server, run UI lint, typecheck, and Vitest, then run Playwright:
 make test-e2e
 ```
 
+Each run uses free ports and a temporary database. You can keep `make start` running, and run E2E tests in other worktrees at the same time. Do not overlap runs in one worktree, because they share `test-results/`.
+
+To run one spec with the existing Flagr binary, run `npx playwright test smoke` in `browser/flagr-ui/`.
+
 UI architecture: [`docs/plans/2026-06-26-001-migrate-flagr-ui-js-to-ts-plan.md`](https://github.com/openflagr/flagr/blob/main/docs/plans/2026-06-26-001-migrate-flagr-ui-js-to-ts-plan.md).
 
 ## Integration tests

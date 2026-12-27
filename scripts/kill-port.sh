@@ -1,7 +1,7 @@
 #!/bin/sh
 # Free TCP listen ports by PID.
 # Unix: lsof or fuser. Windows (Git Bash): netstat + kill/taskkill.
-# Used by `make stop-ui` and e2e-server.sh — do not pkill by process name.
+# Used by `make stop-ui` — do not pkill by process name.
 
 set -eu
 

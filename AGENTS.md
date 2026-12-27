@@ -36,7 +36,7 @@ Do not rely on `make run-ui` alone. It does not lint.
 ## Constraints
 
 - **Swagger:** Edit `swagger/index.yaml` and referenced files only. Run `make gen`. Never hand-edit `swagger_gen/` (except `configure_flagr.go`).
-- **Ports / processes:** Free `:18000` and `:8080` with `make stop-ui` (`scripts/kill-port.sh`). Never use `pkill` by process name.
+- **Ports / processes:** Free `:18000` and `:8080` with `make stop-ui` (`scripts/kill-port.sh`). E2E runs use their own free ports. Never use `pkill` by process name.
 - **Docs:** Code wins when docs and code disagree. Keep cross-cutting rules in `docs/flagr_behavioral_contracts.md` and link there. Preserve `{#slug}` anchors. Update in-repo links and `docs/public/llms.txt` when adding, moving, or renaming pages.
 - **Code layout:** Use medium-sized files grouped by responsibility. Extend existing cohesive files before adding new ones.
 - **No magic numbers:** Use named constants in Go (`http.StatusOK`, test values, durations, percents) and design tokens in CSS/SCSS. Exceptions: `0`, `1`, `-1`, and `:root` declarations.
