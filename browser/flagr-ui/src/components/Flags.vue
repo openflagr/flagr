@@ -201,8 +201,23 @@
               Loading...
             </div>
             <div v-else-if="deletedFlags.length">
+              <div class="flags-search-wrap deleted-flags-search">
+                <el-icon class="flags-search-icon">
+                  <Search />
+                </el-icon>
+                <el-input
+                  v-model="deletedSearchTerm"
+                  placeholder="Search deleted flags by ID, key, description, or tags..."
+                  aria-label="Search deleted flags"
+                  data-testid="deleted-search-input"
+                  class="flags-search"
+                  clearable
+                />
+              </div>
               <el-table
-                :data="deletedFlags"
+                :data="filteredDeletedFlags"
+                empty-text="No matching deleted flags"
+                data-testid="deleted-flags-table"
                 :highlight-current-row="false"
                 :default-sort="{ prop: 'id', order: 'descending' }"
                 virtual-scroll
@@ -221,7 +236,17 @@
                   prop="description"
                   label="Description"
                   min-width="300"
-                />
+                >
+                  <template #default="scope">
+                    <div class="flag-desc-cell">
+                      <span class="flag-desc-text">{{ scope.row.description }}</span>
+                      <span
+                        v-if="scope.row.key"
+                        class="flag-key-tag"
+                      >key: {{ scope.row.key }}</span>
+                    </div>
+                  </template>
+                </el-table-column>
                 <el-table-column
                   prop="tags"
                   label="Tags"
@@ -393,6 +418,7 @@ import { evalOnlyMode } from '@/helpers/serverMode'
 import * as flagsListPage from '@/pages/flagsListPage'
 import {
   datetimeFormatter,
+  filterFlags,
   filterStatus,
   mountFlagsList,
 } from '@/pages/flagsListPage'
@@ -426,6 +452,8 @@ export default {
       deletedHistorySnapshots: [] as FlagSnapshot[],
       searchTerm: '',
       debouncedSearchTerm: '',
+      deletedSearchTerm: '',
+      debouncedDeletedSearchTerm: '',
       showCreateModal: false,
       createInFlight: false,
       newFlag: {
@@ -433,6 +461,7 @@ export default {
       },
       visHandler: null as (() => void) | null,
       debouncedUpdate: null as (() => void) | null,
+      debouncedDeletedUpdate: null as (() => void) | null,
     }
   },
   computed: {
@@ -440,21 +469,10 @@ export default {
       return castFlagsList(this)
     },
     filteredFlags(): Flag[] {
-      if (this.debouncedSearchTerm) {
-        const terms = this.debouncedSearchTerm.split(',')
-        return this.flags.filter(({ id, key, description, tags }) =>
-          terms.every((term) => {
-            const t = term.toLowerCase()
-            return (
-              id?.toString().includes(t) ||
-              (key && key.toLowerCase().includes(t)) ||
-              (description && description.toLowerCase().includes(t)) ||
-              (tags && tags.some((tag) => tag.value && tag.value.toLowerCase().includes(t)))
-            )
-          }),
-        )
-      }
-      return this.flags
+      return filterFlags(this.flags, this.debouncedSearchTerm)
+    },
+    filteredDeletedFlags(): Flag[] {
+      return filterFlags(this.deletedFlags, this.debouncedDeletedSearchTerm)
     },
     deletedHistoryTitle(): string {
       return `History of deleted flag ${this.deletedHistoryFlag?.id ?? ''}`
@@ -478,6 +496,9 @@ export default {
   watch: {
     searchTerm() {
       this.debouncedUpdate?.()
+    },
+    deletedSearchTerm() {
+      this.debouncedDeletedUpdate?.()
     },
     // Late /health (past the 1.5s mount bound): the initial fetch went
     // through the CRUD path, which a real eval-only server doesn't register —
@@ -503,6 +524,9 @@ export default {
   created() {
     this.debouncedUpdate = debounce(() => {
       this.debouncedSearchTerm = this.searchTerm
+    }, 150)
+    this.debouncedDeletedUpdate = debounce(() => {
+      this.debouncedDeletedSearchTerm = this.deletedSearchTerm
     }, 150)
     mountFlagsList(this.page)
   },
@@ -623,6 +647,11 @@ export default {
   font-size: 13px;
 }
 .deleted-flags-inner {
+  .deleted-flags-search {
+    // Room for the input's shadow, which the collapse would clip.
+    margin: var(--space-3xs) var(--space-3xs) var(--space-xs);
+    width: auto;
+  }
   :deep(.el-collapse-item__header) {
     font-size: 12px;
     font-weight: 500;
