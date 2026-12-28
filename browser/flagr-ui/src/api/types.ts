@@ -76,6 +76,7 @@ export interface Flag {
   enabled?: boolean
   dataRecordsEnabled?: boolean
   entityType?: string
+  hash?: string
   notes?: string
   createdBy?: string
   updatedBy?: string

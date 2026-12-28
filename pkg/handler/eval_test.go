@@ -1466,3 +1466,15 @@ func BenchmarkPostEvaluationBatchWithTags(b *testing.B) {
 		})
 	}
 }
+
+func TestEvalFlagHash(t *testing.T) {
+	for hash, want := range map[string]string{"": "control", entity.FlagHashCRC32: "control", entity.FlagHashSHA256: "treatment"} {
+		f := entity.GenFixtureFlag()
+		f.Hash = hash
+		f.Segments[0].Constraints = nil
+		assert.NoError(t, f.PrepareEvaluation())
+		stub := gostub.StubFunc(&GetEvalCache, GenFixtureEvalCacheWithFlags([]entity.Flag{f}))
+		assert.Equal(t, want, EvalFlag(models.EvalContext{EntityID: "1000000", FlagID: 100}).VariantKey)
+		stub.Reset()
+	}
+}

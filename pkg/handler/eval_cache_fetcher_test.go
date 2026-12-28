@@ -1,12 +1,14 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
 
 	"github.com/openflagr/flagr/pkg/config"
+	"github.com/openflagr/flagr/pkg/entity"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -54,6 +56,28 @@ func TestJSONHTTPFetcher(t *testing.T) {
 		assert.Error(t, err)
 		assert.Zero(t, len(fs))
 	})
+}
+
+func TestUnmarshalFlagsHash(t *testing.T) {
+	t.Parallel()
+	for field, want := range map[string]string{
+		``:                   "",
+		`, "Hash": null`:     "",
+		`, "Hash": ""`:       "",
+		`, "Hash": "crc32"`:  entity.FlagHashCRC32,
+		`, "Hash": "sha256"`: entity.FlagHashSHA256,
+	} {
+		flags, err := unmarshalFlags([]byte(`{"Flags": [{"Key": "k"` + field + `}]}`))
+		assert.NoError(t, err)
+		exported, err := json.Marshal(EvalCacheJSON{Flags: flags})
+		assert.NoError(t, err)
+		flags, err = unmarshalFlags(exported)
+		assert.NoError(t, err)
+		assert.Equal(t, want, flags[0].Hash, field)
+	}
+
+	r := ValidateFlags([]entity.Flag{{Key: "k", Hash: "sha-256"}})
+	assert.Equal(t, []string{`flag "k": unknown hash "sha-256"`}, r.Errors)
 }
 
 func setDBDriverConfig(driver string, evalOnlyMode bool) (reset func()) {

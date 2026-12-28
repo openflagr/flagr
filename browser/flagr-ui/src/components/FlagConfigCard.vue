@@ -79,6 +79,16 @@
 
         <!-- Data Records + Entity Type in a compact row -->
         <div class="flag-compact-row">
+          <div class="flag-field-block">
+            <label class="flag-label ui-field-label">Hash</label>
+            <el-tag
+              size="small"
+              type="info"
+              data-testid="flag-hash"
+            >
+              {{ flag.hash || 'crc32' }}
+            </el-tag>
+          </div>
           <div class="flag-field-block flag-field-narrow">
             <label class="flag-label ui-field-label">Data Records</label>
             <div class="flag-inline-row">

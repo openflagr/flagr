@@ -7,6 +7,11 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	FlagHashCRC32  = "crc32"
+	FlagHashSHA256 = "sha256"
+)
+
 // Flag is the unit of flags
 type Flag struct {
 	gorm.Model
@@ -24,6 +29,7 @@ type Flag struct {
 
 	DataRecordsEnabled bool
 	EntityType         string
+	Hash               string `gorm:"type:varchar(32);<-:create" json:",omitempty"`
 
 	FlagEvaluation FlagEvaluation `gorm:"-" json:"-"`
 }
@@ -69,6 +75,9 @@ func (f *Flag) PreloadTags(db *gorm.DB) error {
 
 // PrepareEvaluation prepares the information for evaluation
 func (f *Flag) PrepareEvaluation() error {
+	if err := f.ValidateHash(); err != nil {
+		return err
+	}
 	tagValues := make([]string, 0, len(f.Tags))
 	for _, tag := range f.Tags {
 		tagValues = append(tagValues, tag.Value)
@@ -81,11 +90,22 @@ func (f *Flag) PrepareEvaluation() error {
 		if err := f.Segments[i].PrepareEvaluation(); err != nil {
 			return err
 		}
+		f.Segments[i].SegmentEvaluation.DistributionArray.Hash = f.Hash
 	}
 	for i := range f.Variants {
 		f.FlagEvaluation.VariantsMap[f.Variants[i].ID] = &f.Variants[i]
 	}
 	return nil
+}
+
+// ValidateHash returns an error if the hash is unknown
+func (f *Flag) ValidateHash() error {
+	switch f.Hash {
+	case "", FlagHashCRC32, FlagHashSHA256:
+		return nil
+	default:
+		return fmt.Errorf("flag %q: unknown hash %q", f.Key, f.Hash)
+	}
 }
 
 // CreateFlagKey creates the key based on the given key

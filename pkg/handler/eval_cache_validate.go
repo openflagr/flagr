@@ -54,6 +54,10 @@ func validateFlag(r *ValidationResult, f entity.Flag, idx int) {
 	}
 	prefix := fmt.Sprintf("flag %q", f.Key)
 
+	if err := f.ValidateHash(); err != nil {
+		r.Errors = append(r.Errors, err.Error())
+	}
+
 	if len(f.Variants) == 0 {
 		r.Warnings = append(r.Warnings, fmt.Sprintf("%s: no variants defined", prefix))
 	}

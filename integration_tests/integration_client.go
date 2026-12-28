@@ -292,6 +292,7 @@ type flagResponse struct {
 	Description        string            `json:"description"`
 	Enabled            bool              `json:"enabled"`
 	EntityType         string            `json:"entityType"`
+	Hash               string            `json:"hash"`
 	DataRecordsEnabled bool              `json:"dataRecordsEnabled"`
 	Segments           []segmentResponse `json:"segments"`
 	Variants           []variantResponse `json:"variants"`
