@@ -549,7 +549,7 @@ export function applyDeepLink(
   vm.pendingSnapshotScrollId = null
 }
 
-/** Scroll to a snapshot card and apply a one-shot highlight. Returns whether the node existed. */
+/** Scroll to a snapshot card, open its full diff, and apply a one-shot highlight. Returns whether the node existed. */
 export function scrollToSnapshot(snapshotId: number): boolean {
   if (typeof document === 'undefined') return false
   const el = document.getElementById(snapshotElementId(snapshotId))
@@ -564,6 +564,8 @@ export function scrollToSnapshot(snapshotId: number): boolean {
     block: 'center',
     behavior: reduceMotion ? 'auto' : 'smooth',
   })
+  // After scrolling, so the card is centered on its summary rather than on the long diff.
+  el.querySelector('details')?.setAttribute('open', '')
   el.classList.add('snapshot-container--highlight')
   window.setTimeout(() => {
     el.classList.remove('snapshot-container--highlight')

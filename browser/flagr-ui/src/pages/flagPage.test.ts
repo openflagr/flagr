@@ -120,8 +120,9 @@ describe('scrollToSnapshot', () => {
     vi.unstubAllGlobals()
   })
 
-  it('scrolls, highlights, and clears highlight after timeout', () => {
+  it('scrolls, opens the full diff, highlights, and clears highlight after timeout', () => {
     vi.useFakeTimers()
+    const details = { setAttribute: vi.fn() }
     const el = {
       id: snapshotElementId(5),
       classList: {
@@ -137,6 +138,7 @@ describe('scrollToSnapshot', () => {
         },
       },
       scrollIntoView: vi.fn(),
+      querySelector: (selector: string) => (selector === 'details' ? details : null),
     }
     vi.stubGlobal('document', {
       getElementById: (id: string) => (id === el.id ? el : null),
@@ -148,6 +150,7 @@ describe('scrollToSnapshot', () => {
 
     expect(scrollToSnapshot(5)).toBe(true)
     expect(el.scrollIntoView).toHaveBeenCalled()
+    expect(details.setAttribute).toHaveBeenCalledWith('open', '')
     expect(el.classList.contains('snapshot-container--highlight')).toBe(true)
 
     vi.advanceTimersByTime(SNAPSHOT_HIGHLIGHT_MS)
