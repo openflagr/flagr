@@ -268,32 +268,47 @@ WHERE flag_key = 'checkout-button'
 GROUP BY variant_key;
 ```
 
-Conversion rate using first exposure per entity:
+An entity that saw more than one variant counts in each of them here, so the rows can add up to more than the number of exposed entities.
+
+Conversion rate, counting each entity once under the first variant it saw:
 
 ```sql
-WITH first_exposure AS (
-  SELECT entity_id, variant_key, MIN(exposed_at) AS first_exposed_at
+WITH exposures AS (
+  SELECT
+    entity_id,
+    variant_key,
+    exposed_at,
+    ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY exposed_at, variant_key) AS exposure_rank,
+    MIN(variant_key) OVER (PARTITION BY entity_id) AS min_variant_key,
+    MAX(variant_key) OVER (PARTITION BY entity_id) AS max_variant_key
   FROM fact_exposure
   WHERE flag_key = 'checkout-button'
-  GROUP BY entity_id, variant_key
+    AND variant_key <> ''
 ),
-conversions AS (
-  SELECT user_id AS entity_id, MIN(converted_at) AS converted_at
-  FROM fact_purchases
-  GROUP BY user_id
+first_exposure AS (
+  SELECT
+    entity_id,
+    variant_key,
+    exposed_at AS first_exposed_at,
+    CASE WHEN min_variant_key <> max_variant_key THEN entity_id END AS switched_entity_id
+  FROM exposures
+  WHERE exposure_rank = 1
 )
 SELECT
   e.variant_key,
   COUNT(DISTINCT e.entity_id) AS exposed,
-  COUNT(DISTINCT c.entity_id) AS converted,
-  COUNT(DISTINCT c.entity_id) * 1.0 / NULLIF(COUNT(DISTINCT e.entity_id), 0) AS conversion_rate
+  COUNT(DISTINCT e.switched_entity_id) AS switched,
+  COUNT(DISTINCT p.user_id) AS converted,
+  COUNT(DISTINCT p.user_id) * 1.0 / NULLIF(COUNT(DISTINCT e.entity_id), 0) AS conversion_rate
 FROM first_exposure e
-LEFT JOIN conversions c
-  ON e.entity_id = c.entity_id
-  AND c.converted_at >= e.first_exposed_at
-  AND c.converted_at < e.first_exposed_at + INTERVAL '7 days'
+LEFT JOIN fact_purchases p
+  ON p.user_id = e.entity_id
+  AND p.converted_at >= e.first_exposed_at
+  AND p.converted_at < e.first_exposed_at + INTERVAL '7 days'
 GROUP BY e.variant_key;
 ```
+
+`switched` counts the entities that later saw a different variant. If it is more than a small share of `exposed`, find the cause before you trust the result. For example, a change to distribution percentages or variant order [can reassign users](flagr_overview.md#rollout-and-deterministic-bucketing).
 
 Use `flagSnapshotID` to associate impressions with the flag version active at render time. Use `recordSource: "evaluation"` rows for volume monitoring and finding assigned-but-never-exposed gaps.
 
