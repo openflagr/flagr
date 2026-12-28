@@ -409,3 +409,36 @@ func TestDuplicateFlag_CopiesConstraintsAndDistributions(t *testing.T) {
 	assert.Equal(t, "country", *ok.Payload.Segments[0].Constraints[0].Property)
 	assert.NotEmpty(t, ok.Payload.Segments[0].Distributions)
 }
+
+func TestFlagHash(t *testing.T) {
+	db, cleanup := handlerTestDB(t)
+	defer cleanup()
+	c := &crud{}
+
+	created := c.CreateFlag(flag.CreateFlagParams{
+		Body: &models.CreateFlagRequest{Description: new("d"), Template: "simple_boolean_flag"},
+	}).(*flag.CreateFlagOK).Payload
+	assert.Equal(t, entity.FlagHashSHA256, created.Hash)
+
+	old := entity.Flag{Key: "old", Description: "d"}
+	require.NoError(t, db.Create(&old).Error)
+	duplicated := c.DuplicateFlag(flag.DuplicateFlagParams{FlagID: int64(old.ID), HTTPRequest: &http.Request{}}).(*flag.DuplicateFlagOK).Payload
+	assert.Equal(t, entity.FlagHashSHA256, duplicated.Hash)
+
+	for id, want := range map[int64]string{created.ID: entity.FlagHashSHA256, int64(old.ID): entity.FlagHashCRC32} {
+		put := c.PutFlag(flag.PutFlagParams{FlagID: id, Body: &models.PutFlagRequest{Description: new("d2")}})
+		assert.Equal(t, want, put.(*flag.PutFlagOK).Payload.Hash)
+		enabled := c.SetFlagEnabledState(flag.SetFlagEnabledParams{FlagID: id, Body: &models.SetFlagEnabledRequest{Enabled: new(true)}})
+		assert.Equal(t, want, enabled.(*flag.SetFlagEnabledOK).Payload.Hash)
+		require.IsType(t, &variant.CreateVariantOK{}, c.CreateVariant(variant.CreateVariantParams{FlagID: id, Body: &models.CreateVariantRequest{Key: new("v")}}))
+		require.IsType(t, &flag.DeleteFlagOK{}, c.DeleteFlag(flag.DeleteFlagParams{FlagID: id}))
+		restored := c.RestoreFlag(flag.RestoreFlagParams{FlagID: id})
+		assert.Equal(t, want, restored.(*flag.RestoreFlagOK).Payload.Hash)
+
+		got := c.GetFlag(flag.GetFlagParams{FlagID: id}).(*flag.GetFlagOK).Payload
+		assert.Equal(t, want, got.Hash)
+		for _, s := range c.GetFlagSnapshots(flag.GetFlagSnapshotsParams{FlagID: id}).(*flag.GetFlagSnapshotsOK).Payload {
+			assert.Equal(t, want, s.Flag.Hash)
+		}
+	}
+}

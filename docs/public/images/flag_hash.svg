@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">How the sha256 flag hash assigns an entity</title>
+  <desc id="desc">Flags that already exist keep crc32 and their assignments. New and duplicated flags use sha256. SHA-256 of the flag ID and entity ID gives two independent buckets from 0 to 999. The rollout bucket decides if the entity is enrolled. The variant bucket decides which variant it gets. Example: rollout bucket 89 is below 200, so the entity is enrolled at 20 percent rollout; variant bucket 424 is in control.</desc>
+  <style>
+    text { fill: #17211c }
+    .h { font-size: 22px; font-weight: 700 }
+    .t { font-size: 18px; font-weight: 700 }
+    .s { font-size: 17px; fill: #56635c }
+    .m { font-size: 17px; font-family: ui-monospace, Consolas, Menlo, monospace }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0d7d5a"/></marker></defs>
+  <rect x="1" y="1" width="1198" height="638" rx="20" fill="#f5f7f5" stroke="#d5ddd8" stroke-width="2"/>
+<rect x="40" y="36" width="540" height="92" rx="14" fill="#e4ece8" stroke="none" stroke-width="0"/>
+<text class="h" x="64" y="74" text-anchor="start">Existing flags</text>
+<text class="s" x="64" y="104" text-anchor="start">Keep crc32. Every assignment stays the same.</text>
+<rect x="620" y="36" width="540" height="92" rx="14" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="h" x="644" y="74" text-anchor="start">New and duplicated flags</text>
+<text class="s" x="644" y="104" text-anchor="start">Use sha256 automatically. Nothing to configure.</text>
+<path d="M890 130V168" fill="none" stroke="#0d7d5a" stroke-width="3" marker-end="url(#a)"/>
+<rect x="620" y="176" width="540" height="54" rx="10" fill="#ffffff" stroke="#0d7d5a" stroke-width="3"/>
+<text class="m" x="890" y="210" text-anchor="middle">SHA-256("8:user-12")</text>
+<path d="M700 232C700 270 300 250 300 286" fill="none" stroke="#0d7d5a" stroke-width="3" marker-end="url(#a)"/>
+<path d="M1000 232C1000 262 900 256 900 286" fill="none" stroke="#0d7d5a" stroke-width="3" marker-end="url(#a)"/>
+<text class="h" x="50" y="316" text-anchor="start">Rollout bucket</text>
+<text class="s" x="50" y="344" text-anchor="start">Is the entity enrolled? (20% rollout)</text>
+<rect x="50" y="400" width="100.0" height="48" rx="0" fill="#0d7d5a" stroke="none" stroke-width="0"/>
+<rect x="150.0" y="400" width="400.0" height="48" rx="0" fill="#d5ddd8" stroke="none" stroke-width="0"/>
+<text class="t" x="60" y="430" text-anchor="start" style="fill:#ffffff">yes</text>
+<text class="t" x="162.0" y="430" text-anchor="start">no</text>
+<path d="M94.5 456V492" stroke="#17211c" stroke-width="3"/>
+<circle cx="94.5" cy="456" r="6" fill="#17211c"/>
+<text class="s" x="50" y="390" text-anchor="start">0</text>
+<text class="s" x="150.0" y="390" text-anchor="middle">200</text>
+<text class="s" x="550" y="390" text-anchor="end">999</text>
+<text class="t" x="50" y="516" text-anchor="start">bucket 89</text>
+<text class="t" x="550" y="516" text-anchor="end" style="fill:#0d7d5a">Enrolled</text>
+<text class="h" x="650" y="316" text-anchor="start">Variant bucket</text>
+<text class="s" x="650" y="344" text-anchor="start">Which variant? (50/50 split)</text>
+<rect x="650" y="400" width="250.0" height="48" rx="0" fill="#0d7d5a" stroke="none" stroke-width="0"/>
+<rect x="900.0" y="400" width="250.0" height="48" rx="0" fill="#d5ddd8" stroke="none" stroke-width="0"/>
+<text class="t" x="660" y="430" text-anchor="start" style="fill:#ffffff">control</text>
+<text class="t" x="912.0" y="430" text-anchor="start">treatment</text>
+<path d="M862.0 456V492" stroke="#17211c" stroke-width="3"/>
+<circle cx="862.0" cy="456" r="6" fill="#17211c"/>
+<text class="s" x="650" y="390" text-anchor="start">0</text>
+<text class="s" x="900.0" y="390" text-anchor="middle">500</text>
+<text class="s" x="1150" y="390" text-anchor="end">999</text>
+<text class="t" x="862.0" y="516" text-anchor="middle">bucket 424</text>
+<text class="t" x="1150" y="516" text-anchor="end" style="fill:#0d7d5a">Gets control</text>
+<rect x="40" y="548" width="1120" height="60" rx="12" fill="#e4ece8" stroke="none" stroke-width="0"/>
+<text class="t" x="600" y="585" text-anchor="middle">Raising the rollout only adds entities. Changing the split never changes who is enrolled.</text>
+</svg>

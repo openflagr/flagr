@@ -18,7 +18,7 @@ Set `FLAGR_EVAL_DEBUG_ENABLED=false` in production if you do not want segment tr
 Each entry in `evalDebugLog.segmentDebugLogs` contains `segmentID` and `msg`:
 
 - **On mismatch:** the compiled boolean constraint expression and the evaluated `entityContext`.
-- **On match:** the bucket number, distribution array, and rollout decision.
+- **On match:** the variant and rollout buckets, distribution array, and rollout decision.
 
 Example mismatch and match entries:
 
@@ -32,7 +32,7 @@ Example mismatch and match entries:
     },
     {
       "segmentID": 2,
-      "msg": "matched all constraints. rollout yes. {BucketNum:342 DistributionArray:{VariantIDs:[1 2] PercentsAccumulated:[500 1000]} VariantID:1 RolloutPercent:100}"
+      "msg": "matched all constraints. rollout yes. {VariantBucket:342 RolloutBucket:128 DistributionArray:{Hash:sha256 VariantIDs:[1 2] PercentsAccumulated:[500 1000]} VariantID:1 RolloutPercent:100}"
     }
   ]
 }

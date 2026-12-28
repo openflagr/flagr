@@ -1,6 +1,7 @@
 package e2r
 
 import (
+	"cmp"
 	"time"
 
 	"encoding/json"
@@ -21,6 +22,7 @@ func MapFlag(e *entity.Flag) (*models.Flag, error) {
 	r.EntityType = e.EntityType
 	r.Description = new(e.Description)
 	r.Notes = e.Notes
+	r.Hash = cmp.Or(e.Hash, entity.FlagHashCRC32)
 	r.Enabled = new(e.Enabled)
 	r.UpdatedAt = strfmt.DateTime(e.UpdatedAt)
 	r.UpdatedBy = e.UpdatedBy

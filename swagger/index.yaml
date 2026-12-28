@@ -155,6 +155,10 @@ definitions:
       notes:
         description: flag usage details in markdown format
         type: string
+      hash:
+        description: assignment hash, crc32 or sha256; fixed when the flag is created
+        type: string
+        readOnly: true
       createdBy:
         type: string
       updatedBy:

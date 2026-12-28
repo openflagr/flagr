@@ -1,6 +1,8 @@
 package entity
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"hash/crc32"
 	"sort"
@@ -30,13 +32,15 @@ type Distribution struct {
 
 // DistributionArray is useful for faster evaluation
 type DistributionArray struct {
+	Hash                string
 	VariantIDs          []uint
 	PercentsAccumulated []int // useful for binary search to find the rollout variant
 }
 
 // DistributionDebugLog is useful for making debug logs
 type DistributionDebugLog struct {
-	BucketNum         uint
+	VariantBucket     uint
+	RolloutBucket     uint
 	DistributionArray DistributionArray
 	VariantID         uint
 	RolloutPercent    uint
@@ -57,12 +61,25 @@ func (d DistributionArray) Rollout(entityID string, salt string, rolloutPercent 
 		return nil, "rollout no. there's no distribution set"
 	}
 
-	num := crc32Num(entityID, salt)
-	vID, index := d.bucketByNum(num)
-	if !d.rollout(num, rolloutPercent, index) {
+	var variantBucket, rolloutBucket, vID uint
+	var enrolled bool
+	if d.Hash == FlagHashSHA256 {
+		variantBucket, rolloutBucket = sha256Buckets(entityID, salt)
+		vID, _ = d.bucketByNum(variantBucket)
+		enrolled = rolloutBucket < rolloutPercent*PercentMultiplier
+	} else {
+		var index int
+		variantBucket = crc32Num(entityID, salt)
+		rolloutBucket = variantBucket
+		vID, index = d.bucketByNum(variantBucket)
+		enrolled = d.rollout(rolloutBucket, rolloutPercent, index)
+	}
+
+	if !enrolled {
 		if withDebug {
 			log := fmt.Sprintf("%+v", DistributionDebugLog{
-				BucketNum:         num,
+				VariantBucket:     variantBucket,
+				RolloutBucket:     rolloutBucket,
 				DistributionArray: d,
 				VariantID:         vID,
 				RolloutPercent:    rolloutPercent,
@@ -73,7 +90,8 @@ func (d DistributionArray) Rollout(entityID string, salt string, rolloutPercent 
 	}
 	if withDebug {
 		log := fmt.Sprintf("%+v", DistributionDebugLog{
-			BucketNum:         num,
+			VariantBucket:     variantBucket,
+			RolloutBucket:     rolloutBucket,
 			DistributionArray: d,
 			VariantID:         vID,
 			RolloutPercent:    rolloutPercent,
@@ -114,4 +132,11 @@ func crc32Num(entityID string, salt string) uint {
 	sum := crc32.ChecksumIEEE([]byte(salt))
 	sum = crc32.Update(sum, crc32.IEEETable, []byte(entityID))
 	return uint(sum) % TotalBucketNum
+}
+
+func sha256Buckets(entityID string, salt string) (variantBucket uint, rolloutBucket uint) {
+	sum := sha256.Sum256([]byte(salt + ":" + entityID))
+	rolloutBucket = uint(binary.BigEndian.Uint64(sum[0:]) % uint64(TotalBucketNum))
+	variantBucket = uint(binary.BigEndian.Uint64(sum[8:]) % uint64(TotalBucketNum))
+	return variantBucket, rolloutBucket
 }

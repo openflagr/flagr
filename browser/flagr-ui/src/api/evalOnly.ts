@@ -61,6 +61,7 @@ interface ExportedFlag {
   Notes?: string
   DataRecordsEnabled?: boolean
   EntityType?: string
+  Hash?: string
   Tags?: ExportedTag[] | null
   Variants?: ExportedVariant[] | null
   Segments?: ExportedSegment[] | null
@@ -117,6 +118,7 @@ export function mapExportedFlag(e: ExportedFlag): Flag {
     updatedAt: e.UpdatedAt,
     dataRecordsEnabled: e.DataRecordsEnabled,
     entityType: e.EntityType,
+    hash: e.Hash,
     tags: (e.Tags ?? []).map((t) => ({ id: t.ID, value: t.Value })),
     variants: (e.Variants ?? []).map(mapVariant),
     segments: (e.Segments ?? []).map(mapSegment),

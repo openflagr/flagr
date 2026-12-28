@@ -153,6 +153,28 @@ func TestIntegration_FlagCRUD(t *testing.T) {
 	}
 }
 
+func TestIntegration_FlagHash(t *testing.T) {
+	if isLegacyIntegrationBaseline() {
+		t.Skip("legacy servers have no flag hash")
+	}
+	const wantHash = "sha256"
+
+	var created flagResponse
+	postJSON(t, "/api/v1/flags", map[string]any{"description": "hash", "hash": "crc32"}, &created)
+	defer deleteResource(t, fmt.Sprintf("/api/v1/flags/%d", created.ID))
+	if created.Hash != wantHash {
+		t.Fatalf("created flag: expected hash %q, got %q", wantHash, created.Hash)
+	}
+
+	path := fmt.Sprintf("/api/v1/flags/%d", created.ID)
+	putJSON(t, path, map[string]any{"description": "changed", "hash": ""}, nil)
+	var got flagResponse
+	getJSON(t, path, &got)
+	if got.Description != "changed" || got.Hash != wantHash {
+		t.Fatalf("updated flag: expected hash %q, got %+v", wantHash, got)
+	}
+}
+
 func TestIntegration_SegmentCRUD(t *testing.T) {
 	if len(seedFlagIDs) == 0 {
 		t.Fatal("no seeded flags available")

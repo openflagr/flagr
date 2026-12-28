@@ -36,6 +36,7 @@ const FIELD_LABELS: Record<string, string> = {
   enabled: 'Enabled',
   dataRecordsEnabled: 'Data records',
   entityType: 'Entity type',
+  hash: 'Hash',
   notes: 'Notes',
   rolloutPercent: 'Rollout',
 }

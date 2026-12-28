@@ -38,6 +38,10 @@ type Flag struct {
 	// it will override the entityType in the evaluation logs if it's not empty
 	EntityType string `json:"entityType,omitempty"`
 
+	// assignment hash, crc32 or sha256; fixed when the flag is created
+	// Read Only: true
+	Hash string `json:"hash,omitempty"`
+
 	// ID
 	// Read Only: true
 	// Minimum: 1
@@ -274,6 +278,10 @@ func (m *Flag) validateVariants(formats strfmt.Registry) error {
 func (m *Flag) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
 	var res []error
 
+	if err := m.contextValidateHash(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
 	if err := m.contextValidateID(ctx, formats); err != nil {
 		res = append(res, err)
 	}
@@ -293,6 +301,15 @@ func (m *Flag) ContextValidate(ctx context.Context, formats strfmt.Registry) err
 	if len(res) > 0 {
 		return errors.CompositeValidationError(res...)
 	}
+	return nil
+}
+
+func (m *Flag) contextValidateHash(ctx context.Context, formats strfmt.Registry) error {
+
+	if err := validate.ReadOnly(ctx, "hash", "body", m.Hash); err != nil {
+		return err
+	}
+
 	return nil
 }
 

@@ -34,7 +34,27 @@ Use evaluation counts for kill switches, rollouts, server config, and ops dashbo
 
 **Stickiness:** Send a stable `entityID`. If omitted, Flagr injects `randomly_generated_<int>` before bucketing (`pkg/handler/eval.go`), making the request non-sticky.
 
-Bucketing uses CRC32 over flag ID salt + `entityID` across 1,000 buckets. See [Rollout and deterministic bucketing](flagr_overview.md#rollout-and-deterministic-bucketing). Source: `pkg/handler/eval.go` (`evalSegment`), `pkg/entity/distribution.go`.
+Bucketing hashes flag ID + `entityID` across 1,000 buckets. See [Rollout and deterministic bucketing](flagr_overview.md#rollout-and-deterministic-bucketing). Source: `pkg/handler/eval.go` (`evalSegment`), `pkg/entity/distribution.go`.
+
+## Flag hash {#flag-hash}
+
+**Rule:** A flag's `hash` is set when the flag is created and never changes. Updates, restores, and other edits keep it, so entities keep their variants.
+
+| `hash` | Flags |
+|--------|-------|
+| `sha256` (recommended) | New and duplicated flags, automatically |
+| `crc32` | Flags created before the `hash` field, and JSON flags without `Hash` |
+
+**Why `sha256` is recommended:** With `crc32`, some pairs of flags share assignments, so one A/B test can distort another. Small variants also get more than their share at low rollout. `sha256` fixes both.
+
+![crc32 and sha256 compared](/images/flag_hash_comparison.svg)
+
+**What to do:**
+
+- **Existing flags:** nothing. Their assignments do not change.
+- **New experiment on an old flag:** duplicate the flag. The copy uses `sha256` and assigns entities again.
+- **JSON flags:** set `"Hash": "sha256"` on new flags. Do not change it on live flags.
+- **Upgrade:** upgrade all servers, including eval-only servers, before you create or duplicate flags. Older servers ignore `hash` and use `crc32`. For the same reason, a downgrade reassigns entities of `sha256` flags.
 
 ## Recording gates {#recording-gates}
 

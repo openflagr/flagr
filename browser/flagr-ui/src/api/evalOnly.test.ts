@@ -16,6 +16,7 @@ const exportedFlag = {
   Notes: 'some notes',
   DataRecordsEnabled: true,
   EntityType: 'user',
+  Hash: 'sha256',
   SnapshotID: 7,
   Tags: [
     { ID: 10, Value: 'team-a', CreatedAt: '2019-01-01T00:00:00Z', DeletedAt: null },
@@ -56,6 +57,7 @@ describe('mapExportedFlag', () => {
       updatedAt: '2019-04-15T23:02:08.034382-07:00',
       dataRecordsEnabled: true,
       entityType: 'user',
+      hash: 'sha256',
       tags: [{ id: 10, value: 'team-a' }],
       variants: [
         { id: 2, key: 'blue123', attachment: { color: 'blue' } },

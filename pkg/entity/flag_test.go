@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestFlagPrepareEvaluation(t *testing.T) {
@@ -84,4 +85,45 @@ func TestCreateFlagEntityType(t *testing.T) {
 		err := CreateFlagEntityType(db, " spaces in key are not allowed 123-invalid-key")
 		assert.Error(t, err)
 	})
+}
+
+func TestFlagHashIsPreparedForEvaluation(t *testing.T) {
+	t.Parallel()
+	for _, hash := range []string{"", FlagHashCRC32, FlagHashSHA256} {
+		f := GenFixtureFlag()
+		f.Hash = hash
+		require.NoError(t, f.PrepareEvaluation())
+		assert.Equal(t, hash, f.Segments[0].SegmentEvaluation.DistributionArray.Hash)
+	}
+	f := Flag{Key: "k", Hash: "sha-256"}
+	assert.ErrorContains(t, f.PrepareEvaluation(), `flag "k": unknown hash "sha-256"`)
+}
+
+func TestFlagHashMigration(t *testing.T) {
+	t.Parallel()
+	db := NewTestDB()
+	require.NoError(t, db.Migrator().DropColumn(&Flag{}, "Hash"))
+	require.NoError(t, db.Omit("Hash").Create(&Flag{Key: "old"}).Error)
+
+	require.NoError(t, db.AutoMigrate(AutoMigrateTables...))
+	f := Flag{}
+	require.NoError(t, db.Where("hash IS NULL").First(&f).Error)
+	assert.Empty(t, f.Hash)
+}
+
+func TestFlagHashIsNeverUpdated(t *testing.T) {
+	t.Parallel()
+	for hash, other := range map[string]string{"": FlagHashSHA256, FlagHashSHA256: ""} {
+		db := NewTestDB()
+		f := Flag{Key: "k", Hash: hash}
+		require.NoError(t, db.Create(&f).Error)
+
+		f.Hash, f.Notes = other, "saved"
+		require.NoError(t, db.Save(&f).Error)
+		require.NoError(t, db.Model(&f).Updates(map[string]any{"hash": other, "description": "updated"}).Error)
+
+		got := Flag{}
+		require.NoError(t, db.First(&got, f.ID).Error)
+		assert.Equal(t, []string{hash, "saved", "updated"}, []string{got.Hash, got.Notes, got.Description})
+	}
 }

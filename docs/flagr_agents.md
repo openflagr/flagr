@@ -238,7 +238,7 @@ api "$FLAGR_URL/api/v1/export/eval_cache/json" -o flags.json
 1. Read the [release notes](https://github.com/openflagr/flagr/releases).
 2. Make a database backup. Flagr changes the database tables automatically when it starts.
 3. Set the new `FLAGR_VERSION` in `.env`.
-4. Run `docker compose up -d flagr`.
+4. Run `docker compose up -d flagr`. If you have more than one server, upgrade all of them before you create or duplicate flags. See [Flag hash](flagr_behavioral_contracts.md#flag-hash).
 5. Do the checks in [Verify the server](#verify). Then evaluate a flag that you know.
 
 ### Go back to the old version

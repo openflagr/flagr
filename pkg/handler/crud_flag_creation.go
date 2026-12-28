@@ -10,7 +10,7 @@ import (
 )
 
 func (c *crud) CreateFlag(params flag.CreateFlagParams) middleware.Responder {
-	f := &entity.Flag{}
+	f := &entity.Flag{Hash: entity.FlagHashSHA256}
 	if params.Body != nil {
 		f.Description = util.SafeString(params.Body.Description)
 		f.CreatedBy = getSubjectFromRequest(params.HTTPRequest)

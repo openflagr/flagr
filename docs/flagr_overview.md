@@ -11,8 +11,8 @@ Request (flag + entity)
   -> Flag exists and enabled? (if no, return blank)
   -> Walk segments in rank order (lowest rank first)
   -> First segment whose constraints all pass wins (stop here)
-  -> Hash (flagID + entityID) into bucket 0..999
-  -> Pick variant from distribution, then apply rollout percent
+  -> Hash (flagID + entityID) into buckets 0..999
+  -> Pick variant from distribution and apply rollout percent
 ```
 
 - OpenAPI schemas: [API reference](https://openflagr.github.io/flagr/api_docs/)
@@ -84,6 +84,22 @@ These screenshots follow one flag from a regional rollout to a full launch.
 ## Rollout and deterministic bucketing {#rollout-and-deterministic-bucketing}
 
 Sticky assignment needs no per-user database table. Flagr hashes the flag ID and `entityID` into 1,000 buckets (`TotalBucketNum = 1000` in `pkg/entity/distribution.go`).
+
+A flag's `hash` field selects the method: `sha256` for new flags, `crc32` for older ones. See [Flag hash](flagr_behavioral_contracts.md#flag-hash) for the rules and the upgrade order.
+
+### sha256 {#hash-sha256}
+
+![How the sha256 hash assigns an entity](/images/flag_hash.svg)
+
+After a segment's constraints match:
+
+1. **Hash:** `SHA-256("<flagID>:<entityID>")`. Bytes `0..7` and `8..15`, as big-endian integers `% 1000`, give a rollout bucket and a variant bucket.
+2. **Rollout:** The entity is enrolled if its rollout bucket is below `rolloutPercent * 10`. If not, Flagr returns an empty `variantKey` and **stops** (later segments do not run).
+3. **Distribution:** Variants occupy contiguous ranges of variant buckets (`percent * 10` each).
+
+Raising rollout only adds entities. Changing the distribution moves some entities to another variant, but never changes who is enrolled.
+
+### crc32 {#hash-crc32}
 
 After a segment's constraints match:
 

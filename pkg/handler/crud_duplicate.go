@@ -67,6 +67,7 @@ func (c *crud) DuplicateFlag(params flag.DuplicateFlagParams) middleware.Respond
 		DataRecordsEnabled: source.DataRecordsEnabled,
 		EntityType:         source.EntityType,
 		CreatedBy:          subject,
+		Hash:               entity.FlagHashSHA256,
 	}
 
 	err = commitFlagMutation(0, subject, notification.OperationCreate, notification.ComponentFlag, func(tx *gorm.DB) (uint, mutationNotify, error) {

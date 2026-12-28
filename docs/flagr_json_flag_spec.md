@@ -120,7 +120,8 @@ Distributions can reference variants with `VariantKey` instead of `VariantID`. T
   "Tags": [ ... ],
   "Notes": "Optional markdown notes",
   "DataRecordsEnabled": true,
-  "EntityType": "user"
+  "EntityType": "user",
+  "Hash": "sha256"
 }
 ```
 
@@ -135,6 +136,7 @@ Distributions can reference variants with `VariantKey` instead of `VariantID`. T
 | `Notes` | string | no | Markdown notes (UI renders KaTeX) |
 | `DataRecordsEnabled` | bool | no | Emit evaluations to streaming recorders when `FLAGR_RECORDER_ENABLED=true` |
 | `EntityType` | string | no | Overrides `entityType` in evaluation responses and logs |
+| `Hash` | string | no | [Assignment hash](flagr_behavioral_contracts.md#flag-hash): `sha256` (recommended for new flags) or `crc32` (default). Changing it reassigns entities |
 
 ### Variant
 
