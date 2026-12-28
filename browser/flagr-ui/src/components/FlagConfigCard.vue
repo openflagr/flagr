@@ -81,9 +81,13 @@
         <div class="flag-compact-row">
           <div class="flag-field-block">
             <label class="flag-label ui-field-label">Hash</label>
-            <div data-testid="flag-hash">
+            <el-tag
+              size="small"
+              type="info"
+              data-testid="flag-hash"
+            >
               {{ flag.hash || 'crc32' }}
-            </div>
+            </el-tag>
           </div>
           <div class="flag-field-block flag-field-narrow">
             <label class="flag-label ui-field-label">Data Records</label>
