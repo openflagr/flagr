@@ -153,6 +153,21 @@ export function datetimeFormatter(_row: Flag, _col: unknown, val: string): strin
   return val ? val.split('.')[0] : ''
 }
 
+/** Flags matching every comma-separated term by ID, key, description, or tag. */
+export function filterFlags(flags: Flag[], searchTerm: string): Flag[] {
+  if (!searchTerm) return flags
+  const terms = searchTerm.toLowerCase().split(',')
+  return flags.filter(({ id, key, description, tags }) =>
+    terms.every(
+      (t) =>
+        id?.toString().includes(t) ||
+        key?.toLowerCase().includes(t) ||
+        description?.toLowerCase().includes(t) ||
+        tags?.some((tag) => tag.value?.toLowerCase().includes(t)),
+    ),
+  )
+}
+
 export function filterStatus(value: boolean, row: Flag): boolean {
   return row.enabled === value
 }

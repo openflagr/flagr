@@ -67,6 +67,34 @@ test.describe('Flags list page', () => {
     expect(r.status()).toBe(404)
   })
 
+  test('search deleted flags without filtering the flags list', async ({ page }) => {
+    const stamp = Date.now()
+    const live = await createFlag({ description: `e2e-live-${stamp}` })
+    createdId = live.id
+    const wanted = await createFlag({ description: `e2e-deleted-wanted-${stamp}` })
+    const other = await createFlag({ description: `e2e-deleted-other-${stamp}` })
+    await deleteFlag(wanted.id)
+    await deleteFlag(other.id)
+
+    await page.goto('/')
+    await page.getByText('View deleted flags').click()
+    const deletedTable = page.locator('[data-testid="deleted-flags-table"]')
+    await expect(deletedTable).toContainText(other.description)
+
+    const search = page.locator('input[data-testid="deleted-search-input"]')
+    await search.fill(wanted.key)
+    await expect(deletedTable.locator('.el-table__row')).toHaveCount(1)
+    await expect(deletedTable).toContainText(wanted.description)
+    await expect(deletedTable).toContainText(wanted.key)
+    await expect(page.locator('[data-testid="flags-table"]')).toContainText(live.description)
+
+    await search.fill(`no-such-flag-${stamp}`)
+    await expect(deletedTable).toContainText('No matching deleted flags')
+
+    await search.clear()
+    await expect(deletedTable).toContainText(other.description)
+  })
+
   test('search filters the flags list', async ({ page }) => {
     const flagName = `search-flag-${Date.now()}`
     const createResp = await page.request.post(`${API}/flags`, {

@@ -5,6 +5,7 @@ import { ApiHttpError } from '@/api/errors'
 import { err, ok, type ApiResult } from '@/api/result'
 import {
   createFlag,
+  filterFlags,
   getFlagsCache,
   openDeletedFlagHistory,
   refreshFlags,
@@ -188,5 +189,25 @@ describe('openDeletedFlagHistory', () => {
     await flush()
     expect(vm.deletedHistoryVisible).toBe(false)
     expect(vm.$message.error).toHaveBeenCalled()
+  })
+})
+
+describe('filterFlags', () => {
+  const flags = [
+    { id: 12, key: 'checkout_v2', description: 'New Checkout', tags: [{ value: 'Payments' }] },
+    { id: 34, key: 'banner', description: 'Holiday banner', tags: [{ value: 'payments' }] },
+    { id: 56 },
+  ] as Flag[]
+
+  it.each([
+    ['', [12, 34, 56]],
+    ['34', [34]],
+    ['CHECKOUT_V2', [12]],
+    ['holiday', [34]],
+    ['payments', [12, 34]],
+    ['payments,banner', [34]],
+    ['missing', []],
+  ])('matches %j by ID, key, description, or tag', (term, expected) => {
+    expect(ids(filterFlags(flags, term))).toEqual(expected)
   })
 })
