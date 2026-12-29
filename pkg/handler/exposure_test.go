@@ -2,7 +2,6 @@ package handler
 
 import (
 	"encoding/json"
-	"fmt"
 	"testing"
 	"time"
 
@@ -267,10 +266,7 @@ func TestBuildExposureDataRecord(t *testing.T) {
 		f2 := entity.GenFixtureFlag()
 		f2.ID = 101
 		f2.Key = "flag_key_101"
-		ec := &EvalCache{cache: &cacheContainer{
-			idCache:  map[string]*entity.Flag{"100": &f1, "101": &f2},
-			keyCache: map[string]*entity.Flag{f1.Key: &f1, f2.Key: &f2},
-		}}
+		ec := GenFixtureEvalCacheWithFlags([]entity.Flag{f1, f2})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		_, _, err := buildExposureDataRecord(&models.Exposure{EntityID: &eid, FlagID: int64(f1.ID), FlagKey: f2.Key})
 		assert.Error(t, err)
@@ -309,10 +305,7 @@ func TestBuildExposureDataRecord(t *testing.T) {
 	t.Run("entity type from flag overrides client", func(t *testing.T) {
 		f := entity.GenFixtureFlag()
 		f.EntityType = "from_flag"
-		ec := &EvalCache{cache: &cacheContainer{
-			idCache:  map[string]*entity.Flag{fmt.Sprintf("%d", f.ID): &f},
-			keyCache: map[string]*entity.Flag{f.Key: &f},
-		}}
+		ec := GenFixtureEvalCacheWithFlags([]entity.Flag{f})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		clientType := "client_type"
 		r, _, err := buildExposureDataRecord(&models.Exposure{

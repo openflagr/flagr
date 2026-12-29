@@ -58,3 +58,20 @@ func BenchmarkRecord_KeySpace(b *testing.B) {
 		e.Record(int64(i)%benchKeySpace, benchVariantID, benchSegmentID)
 	}
 }
+
+// BenchmarkRecord_Parallel measures concurrent Record throughput on a hot key.
+func BenchmarkRecord_Parallel(b *testing.B) {
+	e := &Engine{
+		flushInterval: benchFlushInterval,
+		closeCh:       make(chan struct{}),
+	}
+	e.Record(benchFlagID, benchVariantID, benchSegmentID)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	b.RunParallel(func(pb *testing.PB) {
+		for pb.Next() {
+			e.Record(benchFlagID, benchVariantID, benchSegmentID)
+		}
+	})
+}

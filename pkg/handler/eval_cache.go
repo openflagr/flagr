@@ -2,7 +2,10 @@ package handler
 
 import (
 	"maps"
+	"slices"
+	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/openflagr/flagr/swagger_gen/models"
@@ -18,12 +21,14 @@ import (
 var (
 	singletonEvalCache     *EvalCache
 	singletonEvalCacheOnce sync.Once
+	emptyCacheContainer    = &cacheContainer{}
 )
 
 type cacheContainer struct {
-	idCache  map[string]*entity.Flag
-	keyCache map[string]*entity.Flag
-	tagCache map[string]map[uint]*entity.Flag
+	idCache     map[uint]*entity.Flag
+	keyCache    map[string]*entity.Flag
+	tagCache    map[string]map[uint]*entity.Flag
+	snapshotSum uint64
 }
 
 // getFetcher returns the flag data fetcher, creating and caching it on first
@@ -45,8 +50,7 @@ func (ec *EvalCache) getFetcher() evalCacheFetcher {
 
 // EvalCache is the in-memory cache just for evaluation
 type EvalCache struct {
-	cache           *cacheContainer
-	cacheMutex      sync.RWMutex
+	cache           atomic.Pointer[cacheContainer]
 	refreshTimeout  time.Duration
 	refreshInterval time.Duration
 
@@ -55,12 +59,19 @@ type EvalCache struct {
 	// for eval-only mode (json_file, json_http) it reads from the
 	// configured file or HTTP endpoint.
 	fetcher evalCacheFetcher
+}
 
-	// lastSumOfNewestSnapshotIDs is the sum read before the last successful
-	// reload. The cache short-circuits when this hasn't changed, because every
-	// API mutation that affects eval data creates a snapshot.
-	// A value > 0 indicates at least one successful load has occurred.
-	lastSumOfNewestSnapshotIDs uint64
+func (ec *EvalCache) loadCache() *cacheContainer {
+	if c := ec.cache.Load(); c != nil {
+		return c
+	}
+	return emptyCacheContainer
+}
+
+func newEvalCacheWithContainer(c *cacheContainer) *EvalCache {
+	ec := &EvalCache{}
+	ec.cache.Store(c)
+	return ec
 }
 
 // newestSnapshotIDsToSum is how many of the newest snapshots getSumOfNewestSnapshotIDs sums.
@@ -70,12 +81,10 @@ const newestSnapshotIDsToSum = 100
 // GetEvalCache gets the EvalCache
 var GetEvalCache = func() *EvalCache {
 	singletonEvalCacheOnce.Do(func() {
-		ec := &EvalCache{
-			cache:           &cacheContainer{},
+		singletonEvalCache = &EvalCache{
 			refreshTimeout:  config.Config.EvalCacheRefreshTimeout,
 			refreshInterval: config.Config.EvalCacheRefreshInterval,
 		}
-		singletonEvalCache = ec
 	})
 	return singletonEvalCache
 }
@@ -100,84 +109,65 @@ func (ec *EvalCache) Start() {
 }
 
 func (ec *EvalCache) GetByTags(tags []string, operator *string) []*entity.Flag {
-	var results map[uint]*entity.Flag
-
-	if operator == nil || *operator == models.EvaluationBatchRequestFlagTagsOperatorANY {
-		results = ec.getByTagsANY(tags)
+	if len(tags) == 0 {
+		return nil
 	}
-
-	if operator != nil && *operator == models.EvaluationBatchRequestFlagTagsOperatorALL {
-		results = ec.getByTagsALL(tags)
+	op := models.EvaluationBatchRequestFlagTagsOperatorANY
+	if operator != nil {
+		op = *operator
 	}
-
-	values := make([]*entity.Flag, 0, len(results))
-	for _, f := range results {
-		values = append(values, f)
+	tagCache := ec.loadCache().tagCache
+	switch op {
+	case models.EvaluationBatchRequestFlagTagsOperatorANY:
+		return getByTagsANY(tagCache, tags)
+	case models.EvaluationBatchRequestFlagTagsOperatorALL:
+		return getByTagsALL(tagCache, tags)
+	default:
+		return nil
 	}
-
-	return values
 }
 
-func (ec *EvalCache) getByTagsANY(tags []string) map[uint]*entity.Flag {
-	results := map[uint]*entity.Flag{}
-
-	ec.cacheMutex.RLock()
-	defer ec.cacheMutex.RUnlock()
-
+func getByTagsANY(tagCache map[string]map[uint]*entity.Flag, tags []string) []*entity.Flag {
+	results := make(map[uint]*entity.Flag)
 	for _, t := range tags {
-		fSet, ok := ec.cache.tagCache[t]
-		if ok {
-			maps.Copy(results, fSet)
-		}
+		maps.Copy(results, tagCache[t])
 	}
-	return results
+	return slices.Collect(maps.Values(results))
 }
 
-func (ec *EvalCache) getByTagsALL(tags []string) map[uint]*entity.Flag {
-	results := map[uint]*entity.Flag{}
-
-	ec.cacheMutex.RLock()
-	defer ec.cacheMutex.RUnlock()
-
-	for i, t := range tags {
-		fSet, ok := ec.cache.tagCache[t]
-		if !ok {
-			// no flags
-			return map[uint]*entity.Flag{}
+func getByTagsALL(tagCache map[string]map[uint]*entity.Flag, tags []string) []*entity.Flag {
+	var values []*entity.Flag
+	for fID, f := range tagCache[tags[0]] {
+		matched := true
+		for _, t := range tags[1:] {
+			if _, ok := tagCache[t][fID]; !ok {
+				matched = false
+				break
+			}
 		}
-
-		if i == 0 {
-			// store all the flags
-			maps.Copy(results, fSet)
-		} else {
-			for fID := range results {
-				if _, ok := fSet[fID]; !ok {
-					delete(results, fID)
-				}
-			}
-
-			// no flags left
-			if len(results) == 0 {
-				return results
-			}
+		if matched {
+			values = append(values, f)
 		}
 	}
-
-	return results
+	return values
 }
 
 // GetByFlagKeyOrID gets the flag by Key or ID
 func (ec *EvalCache) GetByFlagKeyOrID(keyOrID any) *entity.Flag {
-	s := util.SafeString(keyOrID)
-
-	ec.cacheMutex.RLock()
-	defer ec.cacheMutex.RUnlock()
-
-	f, ok := ec.cache.idCache[s]
-	if !ok {
-		f = ec.cache.keyCache[s]
+	c := ec.loadCache()
+	// Fast path for int64 flag IDs (EvalContext.FlagID, Exposure.FlagID) to avoid string formatting.
+	if id, ok := keyOrID.(int64); ok && id > 0 {
+		if f := c.idCache[uint(id)]; f != nil {
+			return f
+		}
 	}
-	return f
+	s := util.SafeString(keyOrID)
+	if id, err := strconv.ParseUint(s, 10, 64); err == nil && strconv.FormatUint(id, 10) == s {
+		if f := c.idCache[uint(id)]; f != nil {
+			return f
+		}
+	}
+	return c.keyCache[s]
 }
 
 // getSumOfNewestSnapshotIDs returns the sum of the newest flag_snapshot IDs, or 0 on error.
@@ -213,9 +203,8 @@ func (ec *EvalCache) getSumOfNewestSnapshotIDs() uint64 {
 // current sum of newest snapshot IDs against the last known value. Returns true when the
 // reload can be skipped.
 func (ec *EvalCache) shortCircuitReload(currentSumOfNewestSnapshotIDs uint64) bool {
-	ec.cacheMutex.RLock()
-	defer ec.cacheMutex.RUnlock()
-	return currentSumOfNewestSnapshotIDs == ec.lastSumOfNewestSnapshotIDs && ec.lastSumOfNewestSnapshotIDs > 0
+	last := ec.loadCache().snapshotSum
+	return currentSumOfNewestSnapshotIDs == last && last > 0
 }
 
 // reloadMapCache reloads the evaluation cache from the database. It short-circuits
@@ -227,9 +216,8 @@ func (ec *EvalCache) reloadMapCache() error {
 		defer config.Global.NewrelicApp.StartTransaction("eval_cache_reload", nil, nil).End()
 	}
 
-	// Read the sum once, before the fetch. Using this same value
-	// for both the short-circuit decision and the post-reload store guarantees
-	// that lastSumOfNewestSnapshotIDs is never newer than the data in the cache.
+	// Read the sum once, before the fetch. Storing it inside the container
+	// before swapping ec.cache guarantees the sum and cache data are updated atomically.
 	preFetchSumOfNewestSnapshotIDs := ec.getSumOfNewestSnapshotIDs()
 
 	if ec.shortCircuitReload(preFetchSumOfNewestSnapshotIDs) {
@@ -237,19 +225,13 @@ func (ec *EvalCache) reloadMapCache() error {
 	}
 
 	_, _, err := withtimeout.Do(ec.refreshTimeout, func() (any, error) {
-		idCache, keyCache, tagCache, err := ec.loadAndBuildCaches()
+		container, err := ec.loadAndBuildCaches()
 		if err != nil {
 			return nil, err
 		}
 
-		ec.cacheMutex.Lock()
-		ec.cache = &cacheContainer{
-			idCache:  idCache,
-			keyCache: keyCache,
-			tagCache: tagCache,
-		}
-		ec.lastSumOfNewestSnapshotIDs = preFetchSumOfNewestSnapshotIDs
-		ec.cacheMutex.Unlock()
+		container.snapshotSum = preFetchSumOfNewestSnapshotIDs
+		ec.cache.Store(container)
 
 		return nil, nil
 	})

@@ -29,7 +29,7 @@ func TestGetByFlagKeyOrID(t *testing.T) {
 	ec := GetEvalCache()
 	// Drop stale fetcher from prior tests; singleton reuses it across package runs.
 	ec.fetcher = nil
-	ec.lastSumOfNewestSnapshotIDs = 0
+	ec.cache.Store(nil)
 	if err := ec.reloadMapCache(); err != nil {
 		t.Fatalf("reloadMapCache: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestGetByTags(t *testing.T) {
 	ec := GetEvalCache()
 	// Drop stale fetcher from prior tests; singleton reuses it across package runs.
 	ec.fetcher = nil
-	ec.lastSumOfNewestSnapshotIDs = 0
+	ec.cache.Store(nil)
 	if err := ec.reloadMapCache(); err != nil {
 		t.Fatalf("reloadMapCache: %v", err)
 	}
@@ -139,7 +139,6 @@ func TestReloadMapCacheOutOfOrderCommit(t *testing.T) {
 
 			spy := &countingFetcher{wrapped: &dbFetcher{db: db}}
 			ec := &EvalCache{
-				cache:          &cacheContainer{},
 				refreshTimeout: time.Minute,
 				fetcher:        spy,
 			}
@@ -176,12 +175,12 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	defer gostub.StubFunc(&getDB, db).Reset()
 
 	// Create an initial snapshot so MAX(id) > 0 and the short-circuit
-	// guard (lastSumOfNewestSnapshotIDs > 0) can engage.
+	// guard (snapshotSum > 0) can engage.
 	entity.SaveFlagSnapshot(db, fixtureFlag.ID, "test",
 		notification.OperationCreate, notification.ComponentFlag, fixtureFlag.ID, fixtureFlag.Key)
 
 	ec := GetEvalCache()
-	ec.lastSumOfNewestSnapshotIDs = 0
+	ec.cache.Store(nil)
 
 	// Set a spy fetcher to count how many times fetch is called.
 	spy := &countingFetcher{wrapped: &dbFetcher{db: db}}
@@ -191,7 +190,7 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	err := ec.reloadMapCache()
 	assert.NoError(t, err)
 	assert.Equal(t, 1, spy.count, "first call should fetch full data")
-	assert.Greater(t, ec.lastSumOfNewestSnapshotIDs, uint64(0), "should track the sum of newest snapshot IDs")
+	assert.Greater(t, ec.loadCache().snapshotSum, uint64(0), "should track the sum of newest snapshot IDs")
 
 	// 2nd call: must short-circuit (no new snapshot created).
 	err = ec.reloadMapCache()
@@ -206,4 +205,48 @@ func TestReloadMapCacheShortCircuit(t *testing.T) {
 	err = ec.reloadMapCache()
 	assert.NoError(t, err)
 	assert.Equal(t, 2, spy.count, "third call should fetch (new snapshot)")
+}
+
+func TestGetByFlagKeyOrID_NumericKeys(t *testing.T) {
+	fByID := GenFixtureFlagWithTags(123, "flag_a", true, nil)
+	fByNumericKey := GenFixtureFlagWithTags(456, "123", true, nil)
+	fKey777 := GenFixtureFlagWithTags(457, "777", true, nil)
+
+	ec := GenFixtureEvalCacheWithFlags([]entity.Flag{fByID, fByNumericKey, fKey777})
+	defer gostub.StubFunc(&GetEvalCache, ec).Reset()
+
+	// Numeric FlagKey matches ID first (parity with GetByFlagKeyOrID / exposure).
+	got := LookupFlag(models.EvalContext{FlagKey: "123"})
+	require.NotNil(t, got)
+	assert.Equal(t, fByID.ID, got.ID)
+	assert.Equal(t, fByID.ID, ec.GetByFlagKeyOrID("123").ID)
+
+	// Non-existent FlagID falls back to a flag whose key is that number.
+	got = LookupFlag(models.EvalContext{FlagID: 777})
+	require.NotNil(t, got)
+	assert.Equal(t, fKey777.ID, got.ID)
+	assert.Equal(t, fKey777.ID, ec.GetByFlagKeyOrID(int64(777)).ID)
+
+	// Non-canonical numeric string with leading zero does not match ID 123.
+	assert.Nil(t, LookupFlag(models.EvalContext{FlagKey: "0123"}))
+	assert.Nil(t, ec.GetByFlagKeyOrID("0123"))
+}
+
+func TestGetByTags_ALLOverlapping(t *testing.T) {
+	t.Parallel()
+	ec := GenFixtureEvalCacheWithFlags([]entity.Flag{
+		GenFixtureFlagWithTags(1, "f1", true, []string{"a", "b"}),
+		GenFixtureFlagWithTags(2, "f2", true, []string{"a", "b", "c"}),
+		GenFixtureFlagWithTags(3, "f3", true, []string{"b", "c"}),
+		GenFixtureFlagWithTags(4, "f4", true, []string{"a", "c"}),
+	})
+
+	all := models.EvalContextFlagTagsOperatorALL
+	got := ec.GetByTags([]string{"a", "b", "c"}, &all)
+	require.Len(t, got, 1)
+	assert.Equal(t, uint(2), got[0].ID)
+
+	gotAB := ec.GetByTags([]string{"a", "b"}, &all)
+	require.Len(t, gotAB, 2)
+	assert.ElementsMatch(t, []uint{1, 2}, []uint{gotAB[0].ID, gotAB[1].ID})
 }

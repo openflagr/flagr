@@ -7,7 +7,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/dchest/uniuri"
@@ -158,33 +158,24 @@ func Round(f float64) int {
 	return int(f + math.Copysign(0.5, f))
 }
 
-var (
-	timeNowMu     sync.RWMutex
-	timeNowSec    int64
-	timeNowCached string
-)
+type cachedTimeNow struct {
+	sec int64
+	str string
+}
+
+var timeNowCache atomic.Pointer[cachedTimeNow]
 
 // TimeNow follows RFC3339 time format. Timestamps are cached per UTC second so
 // high-volume evaluation does not allocate a new RFC3339 string on every result.
 func TimeNow() string {
 	now := time.Now().UTC()
 	sec := now.Unix()
-	timeNowMu.RLock()
-	if sec == timeNowSec {
-		s := timeNowCached
-		timeNowMu.RUnlock()
-		return s
+	if cur := timeNowCache.Load(); cur != nil && cur.sec == sec {
+		return cur.str
 	}
-	timeNowMu.RUnlock()
-
-	timeNowMu.Lock()
-	defer timeNowMu.Unlock()
-	if sec == timeNowSec {
-		return timeNowCached
-	}
-	timeNowSec = sec
-	timeNowCached = now.Format(time.RFC3339)
-	return timeNowCached
+	str := now.Format(time.RFC3339)
+	timeNowCache.Store(&cachedTimeNow{sec: sec, str: str})
+	return str
 }
 
 // ParseHeaders converts a comma-separated list of key-value pairs separated by colons into a map of strings.

@@ -24,6 +24,14 @@ func bucketHourUTC(t time.Time) time.Time {
 	return t.UTC().Truncate(time.Hour)
 }
 
+// recordKey is a pointer-free map key for the in-memory counter buffer.
+type recordKey struct {
+	flagID    int64
+	variantID int64
+	segmentID int64
+	hourUnix  int64
+}
+
 // FlushKey identifies one aggregate dimension set for the in-memory buffer.
 type FlushKey struct {
 	FlagID    int64
@@ -72,7 +80,8 @@ type FlagSummaryBreakdown struct {
 // It aggregates evaluation counts in-memory, periodically flushes to the DB,
 // and serves aggregate queries — all in one self-contained struct.
 type Engine struct {
-	buffer sync.Map // FlushKey → *int32
+	mu     sync.RWMutex
+	buffer map[recordKey]*atomic.Int32
 
 	db          *gorm.DB
 	addEvalExpr string
@@ -116,15 +125,34 @@ func (e *Engine) Record(flagID, variantID, segmentID int64) {
 		return
 	}
 
-	key := FlushKey{
-		FlagID:    flagID,
-		VariantID: variantID,
-		SegmentID: segmentID,
-		Hour:      bucketHourUTC(time.Now()),
+	key := recordKey{
+		flagID:    flagID,
+		variantID: variantID,
+		segmentID: segmentID,
+		hourUnix:  bucketHourUTC(time.Now()).Unix(),
 	}
 
-	actual, _ := e.buffer.LoadOrStore(key, new(int32))
-	atomic.AddInt32(actual.(*int32), 1)
+	// Keep counter.Add inside RLock so SnapshotAndReset cannot swap and read the
+	// buffer before an in-flight increment completes.
+	e.mu.RLock()
+	if counter := e.buffer[key]; counter != nil {
+		counter.Add(1)
+		e.mu.RUnlock()
+		return
+	}
+	e.mu.RUnlock()
+
+	e.mu.Lock()
+	if e.buffer == nil {
+		e.buffer = make(map[recordKey]*atomic.Int32)
+	}
+	counter := e.buffer[key]
+	if counter == nil {
+		counter = new(atomic.Int32)
+		e.buffer[key] = counter
+	}
+	counter.Add(1)
+	e.mu.Unlock()
 }
 
 // SnapshotAndReset drains the buffer and returns frozen counts.
@@ -133,12 +161,20 @@ func (e *Engine) SnapshotAndReset() map[FlushKey]int32 {
 	if e == nil {
 		return nil
 	}
-	result := make(map[FlushKey]int32)
-	e.buffer.Range(func(k, v any) bool {
-		result[k.(FlushKey)] = atomic.LoadInt32(v.(*int32))
-		e.buffer.Delete(k)
-		return true
-	})
+	e.mu.Lock()
+	prev := e.buffer
+	e.buffer = nil
+	e.mu.Unlock()
+
+	result := make(map[FlushKey]int32, len(prev))
+	for k, counter := range prev {
+		result[FlushKey{
+			FlagID:    k.flagID,
+			VariantID: k.variantID,
+			SegmentID: k.segmentID,
+			Hour:      time.Unix(k.hourUnix, 0).UTC(),
+		}] = counter.Load()
+	}
 	return result
 }
 
@@ -147,11 +183,9 @@ func (e *Engine) Len() int {
 	if e == nil {
 		return 0
 	}
-	n := 0
-	e.buffer.Range(func(_, _ any) bool {
-		n++
-		return true
-	})
+	e.mu.RLock()
+	n := len(e.buffer)
+	e.mu.RUnlock()
 	return n
 }
 
