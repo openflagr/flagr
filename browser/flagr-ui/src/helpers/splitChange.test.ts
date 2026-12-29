@@ -54,6 +54,13 @@ describe('estimateSplitChange', () => {
     expect(estimateSplitChange(split(50, 50), split(60, 40), 0, 'sha256')).toBeNull()
   })
 
+  it('returns null unless both splits have several variants', () => {
+    expect(estimateSplitChange(split(100), split(50, 50), 100, 'sha256')).toBeNull()
+    expect(estimateSplitChange(split(100, 0), split(50, 50), 100, 'sha256')).toBeNull()
+    expect(estimateSplitChange(split(50, 50), split(0, 100), 100, 'sha256')).toBeNull()
+    expect(estimateSplitChange(split(100, 0), split(0, 100), 100, 'sha256')).toBeNull()
+  })
+
   it('returns null while the new split does not add up to 100%', () => {
     expect(estimateSplitChange(split(50, 50), split(60, 50), 100, 'sha256')).toBeNull()
   })

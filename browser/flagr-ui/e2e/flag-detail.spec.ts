@@ -661,6 +661,10 @@ test.describe('Flag detail page', () => {
       await expect(warning).toContainText('about 10% of the entities getting a variant')
       await setPercents(50, 50)
       await expect(warning).toBeHidden()
+      // Rolling out one variant ends the experiment.
+      await setPercents(0, 100)
+      await expect(dialog.getByRole('button', { name: /Save/ })).toBeEnabled()
+      await expect(warning).toBeHidden()
       await cancel()
     }
 

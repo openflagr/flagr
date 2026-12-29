@@ -54,14 +54,17 @@
       />
       <el-alert
         v-else-if="splitWarning"
-        class="edit-distribution-alert"
+        class="edit-distribution-alert split-change-warning"
         data-testid="split-change-warning"
-        :title="splitWarning.title"
-        :description="splitWarning.advice"
         type="warning"
         :closable="false"
         show-icon
-      />
+      >
+        <template #title>
+          <p>{{ splitWarning.title }}</p>
+          <p>{{ splitWarning.advice }}</p>
+        </template>
+      </el-alert>
     </div>
 
     <template #footer>
@@ -206,5 +209,22 @@ export default {
 }
 .edit-distribution-alert {
   margin-top: 0;
+}
+.split-change-warning {
+  align-items: flex-start;
+  :deep(.el-alert__title) {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-regular);
+  }
+  :deep(.el-alert__icon) {
+    margin-top: 1px;
+  }
+  p {
+    margin: 0;
+  }
+  p + p {
+    margin-top: var(--space-2xs);
+  }
 }
 </style>

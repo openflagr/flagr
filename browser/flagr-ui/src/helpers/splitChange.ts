@@ -34,9 +34,15 @@ function isComplete(split: Split): boolean {
   return split.reduce((sum, d) => sum + d.percent, 0) * BUCKETS_PER_PERCENT === TOTAL_BUCKETS
 }
 
+/** With a single variant it is a feature flag, not an experiment. */
+function hasSeveralVariants(split: Split): boolean {
+  return split.filter((d) => d.percent > 0).length > 1
+}
+
 /**
  * Estimates what saving a new split does to entities already enrolled in a segment.
- * Returns null when nobody is affected, or when either split does not add up to 100%.
+ * Returns null when nobody is affected, when either split does not add up to 100%, or when
+ * either split has a single variant (starting an experiment, or rolling out its winner).
  */
 export function estimateSplitChange(
   before: Split,
@@ -44,7 +50,8 @@ export function estimateSplitChange(
   rolloutPercent: number,
   hash?: string,
 ): SplitChange | null {
-  if (rolloutPercent === 0 || !isComplete(before) || !isComplete(after)) return null
+  if (rolloutPercent === 0) return null
+  if (![before, after].every((split) => isComplete(split) && hasSeveralVariants(split))) return null
 
   const next = assignBuckets(after, rolloutPercent, hash)
   let enrolled = 0
