@@ -55,6 +55,7 @@ function processVariant(variant: Variant): void {
 export function normalizeSegment(segment: Segment): Segment {
   if (!segment.constraints) segment.constraints = []
   if (!segment.distributions) segment.distributions = []
+  segment.savedRolloutPercent = segment.rolloutPercent
   return segment
 }
 

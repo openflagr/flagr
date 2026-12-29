@@ -52,6 +52,19 @@
         type="error"
         show-icon
       />
+      <el-alert
+        v-else-if="splitWarning"
+        class="edit-distribution-alert split-change-warning"
+        data-testid="split-change-warning"
+        type="warning"
+        :closable="false"
+        show-icon
+      >
+        <template #title>
+          <p>{{ splitWarning.title }}</p>
+          <p>{{ splitWarning.advice }}</p>
+        </template>
+      </el-alert>
     </div>
 
     <template #footer>
@@ -80,6 +93,7 @@
 <script lang="ts">
 import { SAVE_DIRTY_TOOLTIP, saveButtonLabel as fmtSaveLabel } from '@/helpers/saveDirtyUi'
 import helpers from '@/helpers/helpers'
+import { estimateSplitChange, splitChangeWarning, type SplitChangeWarning } from '@/helpers/splitChange'
 import type { PropType } from 'vue'
 import type { DistributionDraft, FlagView, Variant } from '@/api/types'
 
@@ -89,6 +103,8 @@ export default {
   props: {
     visible: Boolean,
     flag: { type: Object as PropType<FlagView | null>, default: null },
+    /** Rollout stored on the server, not an unsaved edit on the page. */
+    savedRolloutPercent: { type: Number, default: 0 },
     initialDistributions: {
       type: Object as PropType<Record<string, DistributionDraft>>,
       default: () => ({}),
@@ -108,6 +124,16 @@ export default {
     },
     isValid(): boolean {
       return this.percentageSum === 100
+    },
+    splitWarning(): SplitChangeWarning | null {
+      if (!this.flag?.enabled) return null
+      const change = estimateSplitChange(
+        Object.values(this.initialDistributions),
+        Object.values(this.draft),
+        this.savedRolloutPercent,
+        this.flag.hash,
+      )
+      return change && splitChangeWarning(change)
     },
   },
   watch: {
@@ -183,5 +209,22 @@ export default {
 }
 .edit-distribution-alert {
   margin-top: 0;
+}
+.split-change-warning {
+  align-items: flex-start;
+  :deep(.el-alert__title) {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--el-text-color-regular);
+  }
+  :deep(.el-alert__icon) {
+    margin-top: 1px;
+  }
+  p {
+    margin: 0;
+  }
+  p + p {
+    margin-top: var(--space-2xs);
+  }
 }
 </style>

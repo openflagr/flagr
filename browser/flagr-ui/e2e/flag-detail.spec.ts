@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { createFlagWithVariants, createFlag, deleteFlag, createSegment, createConstraint, createVariant, createTag, API, waitForSnapshot, getFlag, putSegmentDistributions } from './helpers'
+import { createFlagWithVariants, createFlag, deleteFlag, createSegment, createConstraint, createVariant, createTag, API, waitForSnapshot, getFlag, putSegmentDistributions, setFlagState } from './helpers'
 
 test.describe('Flag detail page', () => {
   /** Set by each test, cleaned up in afterEach. */
@@ -615,6 +615,81 @@ test.describe('Flag detail page', () => {
 
     await openSegment(0)
     await expectSelected(true)
+  })
+
+  test('warns before changing the split of an enabled flag', async ({ page }) => {
+    flag = await createFlagWithVariants()
+    const configured = await createSegment(flag.id!, `split-configured-${Date.now()}`)
+    await createSegment(flag.id!, `split-empty-${Date.now()}`)
+    const { variants } = await getFlag(flag.id!)
+    await putSegmentDistributions(
+      flag.id!,
+      configured.id!,
+      variants!.map((v) => ({ variantKey: v.key, variantID: v.id!, percent: 50 })),
+    )
+    await page.goto(`/#/flags/${flag.id}`)
+
+    const dialog = page.getByRole('dialog', { name: 'Edit Distribution' })
+    const warning = dialog.getByTestId('split-change-warning')
+    const openSegment = (index: number) => page.getByTestId('edit-distribution-btn').nth(index).click()
+    const setPercents = async (...percents: number[]) => {
+      for (const [i, percent] of percents.entries()) {
+        const input = dialog.getByRole('spinbutton').nth(i)
+        await input.fill(String(percent))
+        await input.press('Enter')
+      }
+    }
+    const cancel = async () => {
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toBeHidden()
+    }
+
+    // Off: nobody is assigned, so no warning.
+    await openSegment(0)
+    await setPercents(60, 40)
+    await expect(dialog.getByRole('button', { name: /Save/ })).toBeEnabled()
+    await expect(warning).toBeHidden()
+    await cancel()
+
+    for (const dataRecordsEnabled of [false, true]) {
+      await setFlagState(flag.id!, { enabled: true, dataRecordsEnabled })
+      await page.reload()
+      await openSegment(0)
+      await expect(dialog.getByRole('spinbutton')).toHaveCount(2)
+      await expect(warning).toBeHidden()
+      await setPercents(60, 40)
+      await expect(warning).toContainText('about 10% of the entities getting a variant')
+      await setPercents(50, 50)
+      await expect(warning).toBeHidden()
+      // Rolling out one variant ends the experiment.
+      await setPercents(0, 100)
+      await expect(dialog.getByRole('button', { name: /Save/ })).toBeEnabled()
+      await expect(warning).toBeHidden()
+      await cancel()
+    }
+
+    // A first split has nobody to move.
+    await openSegment(1)
+    for (const checkbox of await dialog.locator('.el-checkbox').all()) await checkbox.click()
+    await setPercents(60, 40)
+    await expect(dialog.getByRole('button', { name: /Save/ })).toBeEnabled()
+    await expect(warning).toBeHidden()
+    await cancel()
+
+    // It warns without blocking the save.
+    await openSegment(0)
+    await setPercents(60, 40)
+    await expect(warning).toBeVisible()
+    await dialog.getByRole('button', { name: /Save/ }).click()
+    await expect(dialog).toBeHidden()
+    const updated = await getFlag(flag.id!)
+    const saved = updated.segments!.find((s) => s.id === configured.id)
+    expect(saved!.distributions!.map((d) => d.percent)).toEqual([60, 40])
+
+    // The saved split is the new baseline.
+    await openSegment(0)
+    await expect(dialog.getByRole('spinbutton').first()).toHaveValue('60')
+    await expect(warning).toBeHidden()
   })
 
   test('failed saves stay marked as unsaved', async ({ page }) => {

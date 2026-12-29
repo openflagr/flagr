@@ -36,6 +36,8 @@ export interface Segment {
   id?: number
   description: string
   rolloutPercent: number
+  /** UI only: the rollout on the server while `rolloutPercent` holds an unsaved edit. */
+  savedRolloutPercent?: number
   rank?: number
   constraints?: Constraint[]
   distributions?: Distribution[]

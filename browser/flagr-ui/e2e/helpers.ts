@@ -50,6 +50,24 @@ export async function getFlag(flagId: number): Promise<Flag> {
   return r.json() as Promise<Flag>
 }
 
+export async function setFlagState(
+  flagId: number,
+  { enabled, dataRecordsEnabled }: { enabled: boolean; dataRecordsEnabled: boolean },
+): Promise<void> {
+  const { description, key } = await getFlag(flagId)
+  for (const [path, body] of [
+    [`/flags/${flagId}/enabled`, { enabled }],
+    [`/flags/${flagId}`, { description, key, dataRecordsEnabled }],
+  ] as const) {
+    const r = await fetch(`${API}${path}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!r.ok) throw new Error(`setFlagState failed: ${r.status} ${await r.text()}`)
+  }
+}
+
 export async function createTag(flagId: number, value: string): Promise<Tag> {
   const r = await fetch(`${API}/flags/${flagId}/tags`, {
     method: 'POST',
