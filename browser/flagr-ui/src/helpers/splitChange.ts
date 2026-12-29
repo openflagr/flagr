@@ -64,28 +64,22 @@ function formatShare(percent: number): string {
   return percent < 1 ? 'less than 1%' : `about ${Math.round(percent)}%`
 }
 
+const SPLIT_CHANGE_ADVICE =
+  'In a running experiment, this makes your results unreliable. To test a new split, turn this flag off and duplicate it. Then set the split on the copy and turn it on.'
+
 export interface SplitChangeWarning {
   title: string
   advice: string
 }
 
 export function splitChangeWarning({ switching, leaving }: SplitChange): SplitChangeWarning {
-  const effects: string[] = []
-  if (leaving > 0) {
-    effects.push(
-      `Saving will remove ${formatShare(leaving)} of enrolled entities in this segment from the rollout, and others will take their place.`,
-    )
-    if (switching > 0) {
-      effects.push(`It will also move ${formatShare(switching)} to a different variant.`)
-    }
-  } else {
-    effects.push(
-      `Saving will move ${formatShare(switching)} of enrolled entities in this segment to a different variant.`,
-    )
+  const [share, effect] =
+    leaving > 0
+      ? [leaving, 'stop getting one, and new entities will replace them.']
+      : [switching, 'switch to a different one.']
+  let title = `This flag is on. If you save, ${formatShare(share)} of the entities getting a variant in this segment will ${effect}`
+  if (leaving > 0 && switching > 0) {
+    title += ` Also, ${formatShare(switching)} will switch to a different one.`
   }
-  const harm = leaving > 0 ? 'this changes who is being tested' : 'this mixes variants in your results'
-  return {
-    title: `This flag is on. ${effects.join(' ')}`,
-    advice: `In a running experiment, ${harm}. To test a new split, turn this flag off and duplicate it, then set the split on the copy.`,
-  }
+  return { title, advice: SPLIT_CHANGE_ADVICE }
 }

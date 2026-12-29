@@ -60,19 +60,23 @@ describe('estimateSplitChange', () => {
 })
 
 describe('splitChangeWarning', () => {
-  it('says how many entities change variant', () => {
-    const { title, advice } = splitChangeWarning({ switching: 10, leaving: 0 })
-    expect(title).toBe(
-      'This flag is on. Saving will move about 10% of enrolled entities in this segment to a different variant.',
-    )
-    expect(advice).toContain('this mixes variants in your results')
-  })
-
-  it('says how many entities leave the rollout', () => {
-    const { title, advice } = splitChangeWarning({ switching: 0.4, leaving: 50 })
-    expect(title).toBe(
-      'This flag is on. Saving will remove about 50% of enrolled entities in this segment from the rollout, and others will take their place. It will also move less than 1% to a different variant.',
-    )
-    expect(advice).toContain('this changes who is being tested')
+  it.each([
+    {
+      change: { switching: 10, leaving: 0 },
+      title:
+        'This flag is on. If you save, about 10% of the entities getting a variant in this segment will switch to a different one.',
+    },
+    {
+      change: { switching: 0, leaving: 50 },
+      title:
+        'This flag is on. If you save, about 50% of the entities getting a variant in this segment will stop getting one, and new entities will replace them.',
+    },
+    {
+      change: { switching: 0.4, leaving: 50 },
+      title:
+        'This flag is on. If you save, about 50% of the entities getting a variant in this segment will stop getting one, and new entities will replace them. Also, less than 1% will switch to a different one.',
+    },
+  ])('describes $change', ({ change, title }) => {
+    expect(splitChangeWarning(change).title).toBe(title)
   })
 })

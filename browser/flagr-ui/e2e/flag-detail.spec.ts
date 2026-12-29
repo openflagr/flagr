@@ -658,7 +658,7 @@ test.describe('Flag detail page', () => {
       await expect(dialog.getByRole('spinbutton')).toHaveCount(2)
       await expect(warning).toBeHidden()
       await setPercents(60, 40)
-      await expect(warning).toContainText('about 10% of enrolled entities')
+      await expect(warning).toContainText('about 10% of the entities getting a variant')
       await setPercents(50, 50)
       await expect(warning).toBeHidden()
       await cancel()
