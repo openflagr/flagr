@@ -447,9 +447,7 @@ func TestEvalFlag(t *testing.T) {
 			},
 		}
 		f.PrepareEvaluation()
-		ec := &EvalCache{
-			cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-		}
+		ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		result := EvalFlag(models.EvalContext{
 			EnableDebug: true,
@@ -474,9 +472,7 @@ func TestEvalFlag(t *testing.T) {
 		f.Segments[0].RolloutPercent = uint(0)
 
 		f.PrepareEvaluation()
-		ec := &EvalCache{
-			cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-		}
+		ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		result := EvalFlag(models.EvalContext{
 			EnableDebug:   true,
@@ -509,9 +505,7 @@ func TestEvalFlag(t *testing.T) {
 		}
 		f.PrepareEvaluation()
 
-		ec := &EvalCache{
-			cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-		}
+		ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		result := EvalFlag(models.EvalContext{
 			EnableDebug:   true,
@@ -528,9 +522,7 @@ func TestEvalFlag(t *testing.T) {
 		f := entity.GenFixtureFlag()
 		// Segment has constraint dl_state == "CA"
 		f.PrepareEvaluation()
-		ec := &EvalCache{
-			cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-		}
+		ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		result := EvalFlag(models.EvalContext{
 			EnableDebug:   true,
@@ -547,9 +539,7 @@ func TestEvalFlag(t *testing.T) {
 	t.Run("segmentID is set when a segment matches", func(t *testing.T) {
 		f := entity.GenFixtureFlag()
 		f.PrepareEvaluation()
-		ec := &EvalCache{
-			cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-		}
+		ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		result := EvalFlag(models.EvalContext{
 			EnableDebug:   true,
@@ -566,9 +556,7 @@ func TestEvalFlag(t *testing.T) {
 	t.Run("test enabled=false", func(t *testing.T) {
 		f := entity.GenFixtureFlag()
 		f.Enabled = false
-		ec := &EvalCache{
-			cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-		}
+		ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 		defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 		result := EvalFlag(models.EvalContext{
 			EnableDebug:   true,
@@ -585,9 +573,7 @@ func TestEvalFlag(t *testing.T) {
 		t.Run("empty entityType case", func(t *testing.T) {
 			f := entity.GenFixtureFlag()
 			f.EntityType = ""
-			ec := &EvalCache{
-				cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-			}
+			ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 			defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 			result := EvalFlag(models.EvalContext{
 				EnableDebug:   true,
@@ -603,9 +589,7 @@ func TestEvalFlag(t *testing.T) {
 		t.Run("override case", func(t *testing.T) {
 			f := entity.GenFixtureFlag()
 			f.EntityType = "some_entity_type"
-			ec := &EvalCache{
-				cache: &cacheContainer{idCache: map[string]*entity.Flag{"100": &f}},
-			}
+			ec := newEvalCacheWithContainer(&cacheContainer{idCache: map[uint]*entity.Flag{100: &f}})
 			defer gostub.StubFunc(&GetEvalCache, ec).Reset()
 			result := EvalFlag(models.EvalContext{
 				EnableDebug:   true,
@@ -1111,9 +1095,7 @@ func BenchmarkEvalFlagsByTags(b *testing.B) {
 }
 
 func genBenchmarkEvalCache(numFlags int) (*EvalCache, []int64, []string) {
-	idCache := make(map[string]*entity.Flag, numFlags)
-	keyCache := make(map[string]*entity.Flag, numFlags)
-	tagCache := make(map[string]map[uint]*entity.Flag)
+	flags := make([]entity.Flag, numFlags)
 	flagIDs := make([]int64, 0, numFlags)
 	flagKeys := make([]string, 0, numFlags)
 
@@ -1144,26 +1126,12 @@ func genBenchmarkEvalCache(numFlags int) (*EvalCache, []int64, []string) {
 			panic(err)
 		}
 
-		idCache[util.SafeString(f.ID)] = &f
-		keyCache[f.Key] = &f
-		for _, tag := range f.Tags {
-			if _, ok := tagCache[tag.Value]; !ok {
-				tagCache[tag.Value] = map[uint]*entity.Flag{}
-			}
-			tagCache[tag.Value][f.ID] = &f
-		}
-
+		flags[i] = f
 		flagIDs = append(flagIDs, int64(f.ID))
 		flagKeys = append(flagKeys, f.Key)
 	}
 
-	return &EvalCache{
-		cache: &cacheContainer{
-			idCache:  idCache,
-			keyCache: keyCache,
-			tagCache: tagCache,
-		},
-	}, flagIDs, flagKeys
+	return GenFixtureEvalCacheWithFlags(flags), flagIDs, flagKeys
 }
 
 func BenchmarkPostEvaluationBatch(b *testing.B) {
@@ -1199,54 +1167,35 @@ func BenchmarkPostEvaluationBatch(b *testing.B) {
 
 // genBenchmarkEvalCacheWithConstraints creates a flag with multiple constraints for targeted benchmarks.
 func genBenchmarkEvalCacheWithConstraints(constraints []entity.Constraint) *EvalCache {
-	const numFlags = 1
-	idCache := make(map[string]*entity.Flag, numFlags)
-	keyCache := make(map[string]*entity.Flag, numFlags)
+	f := entity.GenFixtureFlag()
+	f.ID = uint(200)
+	f.Key = "flag_key_constraint_200"
 
-	for i := range numFlags {
-		f := entity.GenFixtureFlag()
-		f.ID = uint(200 + i)
-		f.Key = fmt.Sprintf("flag_key_constraint_%d", 200+i)
+	s := entity.GenFixtureSegment()
+	s.ID = uint(300)
+	s.FlagID = f.ID
+	s.Constraints = constraints
 
-		s := entity.GenFixtureSegment()
-		s.ID = uint(300 + i)
-		s.FlagID = f.ID
-		s.Constraints = constraints
-
-		for ci := range s.Constraints {
-			s.Constraints[ci].SegmentID = s.ID
-		}
-
-		// Reset distributions to match variants
-		for di := range s.Distributions {
-			if di < len(f.Variants) {
-				s.Distributions[di].VariantID = f.Variants[di].ID
-				s.Distributions[di].VariantKey = f.Variants[di].Key
-			}
-		}
-
-		s.PrepareEvaluation()
-		f.Segments = []entity.Segment{s}
-		f.PrepareEvaluation()
-
-		idCache[util.SafeString(f.ID)] = &f
-		keyCache[f.Key] = &f
+	for ci := range s.Constraints {
+		s.Constraints[ci].SegmentID = s.ID
 	}
 
-	return &EvalCache{
-		cache: &cacheContainer{
-			idCache:  idCache,
-			keyCache: keyCache,
-			tagCache: make(map[string]map[uint]*entity.Flag),
-		},
+	// Reset distributions to match variants
+	for di := range s.Distributions {
+		if di < len(f.Variants) {
+			s.Distributions[di].VariantID = f.Variants[di].ID
+			s.Distributions[di].VariantKey = f.Variants[di].Key
+		}
 	}
+
+	f.Segments = []entity.Segment{s}
+	f.PrepareEvaluation()
+
+	return GenFixtureEvalCacheWithFlags([]entity.Flag{f})
 }
 
 // genBenchmarkEvalCacheWithSegments creates a flag with multiple segments for targeted benchmarks.
 func genBenchmarkEvalCacheWithSegments(numSegments int) *EvalCache {
-	idCache := make(map[string]*entity.Flag, 1)
-	keyCache := make(map[string]*entity.Flag, 1)
-
 	f := entity.GenFixtureFlag()
 	f.ID = uint(300)
 	f.Key = "flag_key_multi_segment"
@@ -1279,23 +1228,13 @@ func genBenchmarkEvalCacheWithSegments(numSegments int) *EvalCache {
 			}
 		}
 
-		s.PrepareEvaluation()
 		segments[si] = s
 	}
 
 	f.Segments = segments
 	f.PrepareEvaluation()
 
-	idCache[util.SafeString(f.ID)] = &f
-	keyCache[f.Key] = &f
-
-	return &EvalCache{
-		cache: &cacheContainer{
-			idCache:  idCache,
-			keyCache: keyCache,
-			tagCache: make(map[string]map[uint]*entity.Flag),
-		},
-	}
+	return GenFixtureEvalCacheWithFlags([]entity.Flag{f})
 }
 
 // BenchmarkEvalFlag_ShortCircuit benchmarks evaluation where the first of 5 constraints
@@ -1353,7 +1292,7 @@ func BenchmarkEvalFlag_AllMatch(b *testing.B) {
 			},
 			EntityID:   "entityID1",
 			EntityType: "entityType1",
-			FlagID:     int64(202),
+			FlagID:     int64(200),
 		})
 	}
 }
@@ -1376,7 +1315,7 @@ func BenchmarkEvalFlag_Regex(b *testing.B) {
 			EntityContext: map[string]any{"status": "503"},
 			EntityID:      "entityID1",
 			EntityType:    "entityType1",
-			FlagID:        int64(203),
+			FlagID:        int64(200),
 		})
 	}
 }
@@ -1409,7 +1348,7 @@ func BenchmarkEvalFlag_Complex(b *testing.B) {
 			},
 			EntityID:   "entityID1",
 			EntityType: "entityType1",
-			FlagID:     int64(204),
+			FlagID:     int64(200),
 		})
 	}
 }

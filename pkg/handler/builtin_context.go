@@ -26,7 +26,7 @@ const httpHeaderPrefix = "@http_"
 // metadata. Core keys (@ts, @ts_hour, @ts_weekday, @ts_month) are always injected
 // when enabled. HTTP headers matching the configured lists are injected as
 // @http_* keys.
-// Server-injected keys (@ts_* and @http_*) overwrite any client-provided values
+// Server-injected keys (@ts_* and @http_*) overwrite any client-provided values.
 func InjectBuiltInContext(entityContext any, r *http.Request) any {
 	if !config.Config.InjectedContextEnabled {
 		return entityContext
@@ -53,43 +53,36 @@ func InjectBuiltInContext(entityContext any, r *http.Request) any {
 
 // injectHTTPHeaders injects matching HTTP headers as @http_* context keys.
 func injectHTTPHeaders(ctx map[string]any, r *http.Request) {
-	exactSet, prefixSet := getHeaderMatchSets()
-
-	// Check Host separately (it's in r.Host, not r.Header)
-	if _, ok := exactSet["host"]; ok && r.Host != "" {
-		ctx[httpHeaderPrefix+"host"] = r.Host
+	m := getHeaderMatcher()
+	if len(m.contextKeyByHeader) == 0 && len(m.prefixes) == 0 {
+		return
 	}
 
-	// Iterate r.Header directly — no Clone needed
+	// Check Host separately (it's in r.Host, not r.Header)
+	if key, ok := m.contextKeyByHeader["host"]; ok && r.Host != "" {
+		ctx[key] = r.Host
+	}
+
 	for name, values := range r.Header {
-		// Skip empty values
 		if len(values) == 0 || (len(values) == 1 && values[0] == "") {
 			continue
 		}
 
 		lower := strings.ToLower(name)
-
-		// Check exact match (case-insensitive)
-		matched := exactSet[lower]
-
-		// Check prefix match (also case-insensitive)
+		key, matched := m.contextKeyByHeader[lower]
 		if !matched {
-			for prefix := range prefixSet {
+			for _, prefix := range m.prefixes {
 				if strings.HasPrefix(lower, prefix) {
+					key = httpHeaderPrefix + strings.ReplaceAll(lower, "-", "_")
 					matched = true
 					break
 				}
 			}
 		}
-
 		if !matched {
 			continue
 		}
 
-		// Build context key: lowercase, replace - with _, prefix @http_
-		key := httpHeaderPrefix + strings.ToLower(strings.ReplaceAll(name, "-", "_"))
-
-		// Join multi-value headers with ", "
 		if len(values) == 1 {
 			ctx[key] = values[0]
 		} else {
@@ -98,41 +91,45 @@ func injectHTTPHeaders(ctx map[string]any, r *http.Request) {
 	}
 }
 
+type headerMatcher struct {
+	contextKeyByHeader map[string]string // lowercased header name -> "@http_<underscored>"
+	prefixes           []string          // lowercased prefixes
+}
+
 var (
-	headerMatchOnce sync.Once
-	headerExactSet  map[string]bool
-	headerPrefixSet map[string]bool
+	headerMatchOnce   sync.Once
+	cachedHeaderMatch *headerMatcher
 )
 
-// getHeaderMatchSets returns cached, normalized header matching sets.
-// Exact set uses lowercase keys for case-insensitive lookup.
-// Prefix set uses lowercase keys for case-insensitive prefix matching.
-func getHeaderMatchSets() (map[string]bool, map[string]bool) {
+// getHeaderMatcher returns the cached, normalized header matcher.
+func getHeaderMatcher() *headerMatcher {
 	headerMatchOnce.Do(func() {
 		exactHeaders := config.Config.InjectedContextHTTPHeaders
 		prefixes := config.Config.InjectedContextHTTPHeaderPrefixes
 
-		headerExactSet = make(map[string]bool, len(exactHeaders))
+		m := &headerMatcher{
+			contextKeyByHeader: make(map[string]string, len(exactHeaders)),
+			prefixes:           make([]string, 0, len(prefixes)),
+		}
 		for _, h := range exactHeaders {
 			if trimmed := strings.TrimSpace(h); trimmed != "" {
-				headerExactSet[strings.ToLower(trimmed)] = true
+				lower := strings.ToLower(trimmed)
+				m.contextKeyByHeader[lower] = httpHeaderPrefix + strings.ReplaceAll(lower, "-", "_")
 			}
 		}
-
-		headerPrefixSet = make(map[string]bool, len(prefixes))
 		for _, p := range prefixes {
 			if trimmed := strings.TrimSpace(p); trimmed != "" {
-				headerPrefixSet[strings.ToLower(trimmed)] = true
+				m.prefixes = append(m.prefixes, strings.ToLower(trimmed))
 			}
 		}
+		cachedHeaderMatch = m
 	})
-	return headerExactSet, headerPrefixSet
+	return cachedHeaderMatch
 }
 
 // ResetHeaderMatchCache resets the cached header match sets.
 // Use only in tests that change config values between calls.
 func ResetHeaderMatchCache() {
 	headerMatchOnce = sync.Once{}
-	headerExactSet = nil
-	headerPrefixSet = nil
+	cachedHeaderMatch = nil
 }

@@ -10,7 +10,6 @@ import (
 
 	"github.com/openflagr/flagr/pkg/config"
 	"github.com/openflagr/flagr/pkg/entity"
-	"github.com/openflagr/flagr/pkg/util"
 	"github.com/openflagr/flagr/swagger_gen/restapi/operations/export"
 	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"
@@ -67,10 +66,7 @@ func (ec *EvalCache) export(query export.GetExportEvalCacheJSONParams) EvalCache
 		}
 	}
 
-	ec.cacheMutex.RLock()
-	defer ec.cacheMutex.RUnlock()
-
-	idCache := ec.cache.idCache
+	idCache := ec.loadCache().idCache
 	fs := make([]entity.Flag, 0, len(idCache))
 	for _, f := range idCache {
 		// ids filter: highest precedence, OR within group
@@ -107,40 +103,50 @@ func (ec *EvalCache) export(query export.GetExportEvalCacheJSONParams) EvalCache
 	return EvalCacheJSON{Flags: fs}
 }
 
-// loadAndBuildCaches fetches all flags from the configured fetcher and builds
-// the three lookup caches (idCache, keyCache, tagCache) used by the EvalCache.
-func (ec *EvalCache) loadAndBuildCaches() (idCache map[string]*entity.Flag, keyCache map[string]*entity.Flag, tagCache map[string]map[uint]*entity.Flag, err error) {
-	fs, err := ec.getFetcher().fetch()
-	if err != nil {
-		return nil, nil, nil, err
-	}
-
-	idCache = make(map[string]*entity.Flag)
-	keyCache = make(map[string]*entity.Flag)
-	tagCache = make(map[string]map[uint]*entity.Flag)
+// buildCacheContainer builds an immutable cacheContainer from a slice of flags.
+func buildCacheContainer(fs []entity.Flag) *cacheContainer {
+	idCache := make(map[uint]*entity.Flag, len(fs))
+	keyCache := make(map[string]*entity.Flag, len(fs))
+	tagCache := make(map[string]map[uint]*entity.Flag)
 
 	for i := range fs {
 		f := &fs[i]
-		if err := f.PrepareEvaluation(); err != nil {
-			return nil, nil, nil, err
-		}
-
 		if f.ID != 0 {
-			idCache[util.SafeString(f.ID)] = f
+			idCache[f.ID] = f
 		}
 		if f.Key != "" {
 			keyCache[f.Key] = f
 		}
-		if f.Tags != nil {
-			for _, s := range f.Tags {
-				if tagCache[s.Value] == nil {
-					tagCache[s.Value] = make(map[uint]*entity.Flag)
-				}
-				tagCache[s.Value][f.ID] = f
+		for _, tag := range f.Tags {
+			if tagCache[tag.Value] == nil {
+				tagCache[tag.Value] = make(map[uint]*entity.Flag)
 			}
+			tagCache[tag.Value][f.ID] = f
 		}
 	}
-	return idCache, keyCache, tagCache, nil
+
+	return &cacheContainer{
+		idCache:  idCache,
+		keyCache: keyCache,
+		tagCache: tagCache,
+	}
+}
+
+// loadAndBuildCaches fetches all flags from the configured fetcher and builds
+// the immutable lookup caches (idCache, keyCache, tagCache) used by EvalCache.
+func (ec *EvalCache) loadAndBuildCaches() (*cacheContainer, error) {
+	fs, err := ec.getFetcher().fetch()
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range fs {
+		if err := fs[i].PrepareEvaluation(); err != nil {
+			return nil, err
+		}
+	}
+
+	return buildCacheContainer(fs), nil
 }
 
 type evalCacheFetcher interface {

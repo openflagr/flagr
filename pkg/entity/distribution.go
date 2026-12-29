@@ -15,8 +15,14 @@ const (
 	// distribution and rollout
 	TotalBucketNum uint = 1000
 
+	// maxRolloutPercent is 100% rollout.
+	maxRolloutPercent uint = 100
+
 	// PercentMultiplier implies that the multiplier between percentage (100) and TotalBucketNum
-	PercentMultiplier uint = TotalBucketNum / uint(100)
+	PercentMultiplier uint = TotalBucketNum / maxRolloutPercent
+
+	// sha256VariantOffset is the byte offset in the SHA-256 digest used for variant bucketing.
+	sha256VariantOffset = 8
 )
 
 // Distribution is the struct represents distribution under segment and links to variant
@@ -53,7 +59,7 @@ func (d DistributionArray) Rollout(entityID string, salt string, rolloutPercent 
 		return nil, "rollout no. empty entityID"
 	}
 
-	if rolloutPercent == uint(0) {
+	if rolloutPercent == 0 {
 		return nil, "rollout no. 0% rolloutPercent"
 	}
 
@@ -75,30 +81,23 @@ func (d DistributionArray) Rollout(entityID string, salt string, rolloutPercent 
 		enrolled = d.rollout(rolloutBucket, rolloutPercent, index)
 	}
 
-	if !enrolled {
-		if withDebug {
-			log := fmt.Sprintf("%+v", DistributionDebugLog{
-				VariantBucket:     variantBucket,
-				RolloutBucket:     rolloutBucket,
-				DistributionArray: d,
-				VariantID:         vID,
-				RolloutPercent:    rolloutPercent,
-			})
-			return nil, "rollout no. " + log
-		}
-		return nil, ""
-	}
 	if withDebug {
-		log := fmt.Sprintf("%+v", DistributionDebugLog{
+		verdict := "no"
+		if enrolled {
+			verdict = "yes"
+		}
+		msg = fmt.Sprintf("rollout %s. %+v", verdict, DistributionDebugLog{
 			VariantBucket:     variantBucket,
 			RolloutBucket:     rolloutBucket,
 			DistributionArray: d,
 			VariantID:         vID,
 			RolloutPercent:    rolloutPercent,
 		})
-		return &vID, "rollout yes. " + log
 	}
-	return &vID, ""
+	if !enrolled {
+		return nil, msg
+	}
+	return &vID, msg
 }
 
 func (d DistributionArray) bucketByNum(bucketNum uint) (variantID uint, index int) {
@@ -107,10 +106,10 @@ func (d DistributionArray) bucketByNum(bucketNum uint) (variantID uint, index in
 }
 
 func (d DistributionArray) rollout(bucketNum uint, rolloutPercent uint, index int) bool {
-	if rolloutPercent == uint(0) {
+	if rolloutPercent == 0 {
 		return false
 	}
-	if rolloutPercent == uint(100) {
+	if rolloutPercent == maxRolloutPercent {
 		return true
 	}
 
@@ -123,7 +122,7 @@ func (d DistributionArray) rollout(bucketNum uint, rolloutPercent uint, index in
 	if max-min-1 > 0 {
 		r = max - min - 1
 	}
-	return 100*(bucketNum-uint(min)) <= uint(r)*rolloutPercent
+	return maxRolloutPercent*(bucketNum-uint(min)) <= uint(r)*rolloutPercent
 }
 
 func crc32Num(entityID string, salt string) uint {
@@ -137,6 +136,6 @@ func crc32Num(entityID string, salt string) uint {
 func sha256Buckets(entityID string, salt string) (variantBucket uint, rolloutBucket uint) {
 	sum := sha256.Sum256([]byte(salt + ":" + entityID))
 	rolloutBucket = uint(binary.BigEndian.Uint64(sum[0:]) % uint64(TotalBucketNum))
-	variantBucket = uint(binary.BigEndian.Uint64(sum[8:]) % uint64(TotalBucketNum))
+	variantBucket = uint(binary.BigEndian.Uint64(sum[sha256VariantOffset:]) % uint64(TotalBucketNum))
 	return variantBucket, rolloutBucket
 }

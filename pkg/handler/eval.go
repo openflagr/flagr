@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -51,7 +53,7 @@ func (e *eval) GetEvaluation(params evaluation.GetEvaluationParams) middleware.R
 	evalContext, errPayload := decodeEvalContextFromGet(
 		params.HTTPRequest, len(params.HTTPRequest.URL.RawQuery), params.JSON)
 	if errPayload != nil {
-		return evaluation.NewGetEvaluationDefault(400).WithPayload(errPayload)
+		return evaluation.NewGetEvaluationDefault(http.StatusBadRequest).WithPayload(errPayload)
 	}
 	evalContext.EntityContext = InjectBuiltInContext(evalContext.EntityContext, params.HTTPRequest)
 	evalResult := EvalFlag(evalContext)
@@ -64,11 +66,11 @@ func (e *eval) GetEvaluationBatch(params evaluation.GetEvaluationBatchParams) mi
 	batchReq, errPayload := decodeEvaluationBatchFromGet(
 		params.HTTPRequest, len(params.HTTPRequest.URL.RawQuery), params.JSON)
 	if errPayload != nil {
-		return evaluation.NewGetEvaluationBatchDefault(400).WithPayload(errPayload)
+		return evaluation.NewGetEvaluationBatchDefault(http.StatusBadRequest).WithPayload(errPayload)
 	}
 	results, errPayload := EvaluateBatch(&batchReq, nil)
 	if errPayload != nil {
-		return evaluation.NewGetEvaluationBatchDefault(400).WithPayload(errPayload)
+		return evaluation.NewGetEvaluationBatchDefault(http.StatusBadRequest).WithPayload(errPayload)
 	}
 	resp := evaluation.NewGetEvaluationBatchOK()
 	resp.SetPayload(results)
@@ -78,7 +80,7 @@ func (e *eval) GetEvaluationBatch(params evaluation.GetEvaluationBatchParams) mi
 func (e *eval) PostEvaluation(params evaluation.PostEvaluationParams) middleware.Responder {
 	evalContext := params.Body
 	if evalContext == nil {
-		return evaluation.NewPostEvaluationDefault(400).WithPayload(
+		return evaluation.NewPostEvaluationDefault(http.StatusBadRequest).WithPayload(
 			ErrorMessage("empty body"))
 	}
 
@@ -93,12 +95,12 @@ func (e *eval) PostEvaluation(params evaluation.PostEvaluationParams) middleware
 
 func (e *eval) PostEvaluationBatch(params evaluation.PostEvaluationBatchParams) middleware.Responder {
 	if params.Body == nil {
-		return evaluation.NewPostEvaluationBatchDefault(400).WithPayload(
+		return evaluation.NewPostEvaluationBatchDefault(http.StatusBadRequest).WithPayload(
 			ErrorMessage("empty body"))
 	}
 	results, errPayload := EvaluateBatch(params.Body, params.HTTPRequest)
 	if errPayload != nil {
-		return evaluation.NewPostEvaluationBatchDefault(400).WithPayload(errPayload)
+		return evaluation.NewPostEvaluationBatchDefault(http.StatusBadRequest).WithPayload(errPayload)
 	}
 
 	resp := evaluation.NewPostEvaluationBatchOK()
@@ -108,6 +110,21 @@ func (e *eval) PostEvaluationBatch(params evaluation.PostEvaluationBatchParams) 
 
 // Batch evaluation (POST and GET /evaluation/batch)
 
+func dedupeSlice[T comparable](in []T) []T {
+	if len(in) <= 1 {
+		return in
+	}
+	seen := make(map[T]struct{}, len(in))
+	out := make([]T, 0, len(in))
+	for _, v := range in {
+		if _, exists := seen[v]; !exists {
+			seen[v] = struct{}{}
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // EvaluateBatch runs the same logic as POST/GET /evaluation/batch for the given request body.
 // When r is non-nil, built-in context keys (@ts_*, @http_*) are injected per entity (POST path).
 func EvaluateBatch(batchReq *models.EvaluationBatchRequest, r *http.Request) (*models.EvaluationBatchResponse, *models.Error) {
@@ -115,34 +132,10 @@ func EvaluateBatch(batchReq *models.EvaluationBatchRequest, r *http.Request) (*m
 		return nil, ErrorMessage("empty batch request")
 	}
 	entities := batchReq.Entities
-	flagIDs := batchReq.FlagIDs
-	flagKeys := batchReq.FlagKeys
+	flagIDs := dedupeSlice(batchReq.FlagIDs)
+	flagKeys := dedupeSlice(batchReq.FlagKeys)
 	flagTags := batchReq.FlagTags
 	flagTagsOperator := batchReq.FlagTagsOperator
-
-	if len(flagKeys) > 1 {
-		seen := make(map[string]struct{}, len(flagKeys))
-		uniqueFlagKeys := make([]string, 0, len(flagKeys))
-		for _, k := range flagKeys {
-			if _, exists := seen[k]; !exists {
-				seen[k] = struct{}{}
-				uniqueFlagKeys = append(uniqueFlagKeys, k)
-			}
-		}
-		flagKeys = uniqueFlagKeys
-	}
-
-	if len(flagIDs) > 1 {
-		seen := make(map[int64]struct{}, len(flagIDs))
-		uniqueFlagIDs := make([]int64, 0, len(flagIDs))
-		for _, id := range flagIDs {
-			if _, exists := seen[id]; !exists {
-				seen[id] = struct{}{}
-				uniqueFlagIDs = append(uniqueFlagIDs, id)
-			}
-		}
-		flagIDs = uniqueFlagIDs
-	}
 
 	if maxBatchSize := config.Config.EvalBatchSize; maxBatchSize > 0 {
 		flagsPerEntity := len(flagIDs) + len(flagKeys)
@@ -154,52 +147,45 @@ func EvaluateBatch(batchReq *models.EvaluationBatchRequest, r *http.Request) (*m
 		}
 	}
 
-	est := len(entities) * (len(flagIDs) + len(flagKeys))
+	var taggedFlags []*entity.Flag
 	if len(flagTags) > 0 {
-		est += len(entities)
+		taggedFlags = GetEvalCache().GetByTags(flagTags, flagTagsOperator)
 	}
+
+	est := len(entities) * (len(flagIDs) + len(flagKeys) + len(taggedFlags))
 	results := &models.EvaluationBatchResponse{
 		EvaluationResults: make([]*models.EvalResult, 0, est),
 	}
 
 	enableDebug := batchReq.EnableDebug
-	for _, entity := range entities {
-		if entity != nil {
-			entity.EntityContext = InjectBuiltInContext(entity.EntityContext, r)
+	for _, ent := range entities {
+		if ent == nil {
+			continue
 		}
-		if len(flagTags) > 0 {
-			evalContext := models.EvalContext{
-				EnableDebug:      enableDebug,
-				EntityContext:    entity.EntityContext,
-				EntityID:         entity.EntityID,
-				EntityType:       entity.EntityType,
-				FlagTags:         flagTags,
-				FlagTagsOperator: flagTagsOperator,
+		ent.EntityContext = InjectBuiltInContext(ent.EntityContext, r)
+		base := models.EvalContext{
+			EnableDebug:   enableDebug,
+			EntityContext: ent.EntityContext,
+			EntityID:      ent.EntityID,
+			EntityType:    ent.EntityType,
+		}
+		if len(taggedFlags) > 0 {
+			evalContext := base
+			evalContext.FlagTags = flagTags
+			evalContext.FlagTagsOperator = flagTagsOperator
+			for _, f := range taggedFlags {
+				results.EvaluationResults = append(results.EvaluationResults, EvalFlagWithContext(f, evalContext))
 			}
-			evalResults := EvalFlagsByTags(evalContext)
-			results.EvaluationResults = append(results.EvaluationResults, evalResults...)
 		}
 		for _, flagID := range flagIDs {
-			evalContext := models.EvalContext{
-				EnableDebug:   enableDebug,
-				EntityContext: entity.EntityContext,
-				EntityID:      entity.EntityID,
-				EntityType:    entity.EntityType,
-				FlagID:        flagID,
-			}
-			evalResult := EvalFlag(evalContext)
-			results.EvaluationResults = append(results.EvaluationResults, evalResult)
+			evalContext := base
+			evalContext.FlagID = flagID
+			results.EvaluationResults = append(results.EvaluationResults, EvalFlag(evalContext))
 		}
 		for _, flagKey := range flagKeys {
-			evalContext := models.EvalContext{
-				EnableDebug:   enableDebug,
-				EntityContext: entity.EntityContext,
-				EntityID:      entity.EntityID,
-				EntityType:    entity.EntityType,
-				FlagKey:       flagKey,
-			}
-			evalResult := EvalFlag(evalContext)
-			results.EvaluationResults = append(results.EvaluationResults, evalResult)
+			evalContext := base
+			evalContext.FlagKey = flagKey
+			results.EvaluationResults = append(results.EvaluationResults, EvalFlag(evalContext))
 		}
 	}
 
@@ -318,13 +304,15 @@ func BlankResult(f *entity.Flag, evalContext models.EvalContext, msg string) *mo
 
 var LookupFlag = func(evalContext models.EvalContext) *entity.Flag {
 	cache := GetEvalCache()
-	flagID := util.SafeUint(evalContext.FlagID)
-	flagKey := util.SafeString(evalContext.FlagKey)
-	f := cache.GetByFlagKeyOrID(flagID)
-	if f == nil {
-		f = cache.GetByFlagKeyOrID(flagKey)
+	if evalContext.FlagID > 0 {
+		if f := cache.GetByFlagKeyOrID(evalContext.FlagID); f != nil {
+			return f
+		}
 	}
-	return f
+	if evalContext.FlagKey != "" {
+		return cache.GetByFlagKeyOrID(evalContext.FlagKey)
+	}
+	return nil
 }
 
 var EvalFlagsByTags = func(evalContext models.EvalContext) []*models.EvalResult {
@@ -343,11 +331,9 @@ var EvalFlag = func(evalContext models.EvalContext) *models.EvalResult {
 }
 
 var EvalFlagWithContext = func(flag *entity.Flag, evalContext models.EvalContext) *models.EvalResult {
-	flagID := util.SafeUint(evalContext.FlagID)
-	flagKey := util.SafeString(evalContext.FlagKey)
-
 	if flag == nil {
-		emptyFlag := &entity.Flag{Model: gorm.Model{ID: flagID}, Key: flagKey}
+		flagID := util.SafeUint(evalContext.FlagID)
+		emptyFlag := &entity.Flag{Model: gorm.Model{ID: flagID}, Key: evalContext.FlagKey}
 		return BlankResult(emptyFlag, evalContext, fmt.Sprintf("flagID %v not found or deleted", flagID))
 	}
 
@@ -360,26 +346,27 @@ var EvalFlagWithContext = func(flag *entity.Flag, evalContext models.EvalContext
 	}
 
 	if evalContext.EntityID == "" {
-		evalContext.EntityID = fmt.Sprintf("randomly_generated_%d", rand.Int31())
+		evalContext.EntityID = "randomly_generated_" + strconv.FormatInt(int64(rand.Int32()), 10)
 	}
 
 	if flag.EntityType != "" {
 		evalContext.EntityType = flag.EntityType
 	}
 
-	var vID int64
+	debug := config.Config.EvalDebugEnabled && evalContext.EnableDebug
+	var vID uint
 	var sID int64
 	var logs []*models.SegmentDebugLog
-	if config.Config.EvalDebugEnabled && evalContext.EnableDebug {
+	if debug {
 		logs = make([]*models.SegmentDebugLog, 0, len(flag.Segments))
 	}
 	for _, segment := range flag.Segments {
 		variantID, log, evalNextSegment := evalSegment(evalContext, segment)
 		if variantID != nil {
-			vID = int64(*variantID)
+			vID = *variantID
 			sID = int64(segment.ID)
 		}
-		if config.Config.EvalDebugEnabled && evalContext.EnableDebug {
+		if debug {
 			logs = append(logs, log)
 		}
 		if !evalNextSegment {
@@ -389,9 +376,8 @@ var EvalFlagWithContext = func(flag *entity.Flag, evalContext models.EvalContext
 	evalResult := BlankResult(flag, evalContext, "")
 	evalResult.EvalDebugLog.SegmentDebugLogs = logs
 	evalResult.SegmentID = sID
-	evalResult.VariantID = vID
-	v := flag.FlagEvaluation.VariantsMap[util.SafeUint(vID)]
-	if v != nil {
+	evalResult.VariantID = int64(vID)
+	if v := flag.FlagEvaluation.VariantsMap[vID]; v != nil {
 		evalResult.VariantAttachment = v.Attachment
 		evalResult.VariantKey = v.Key
 	}
@@ -427,11 +413,11 @@ var logEvalResultToDatadog = func(r *models.EvalResult) {
 	config.Global.StatsdClient.Incr(
 		"evaluation",
 		[]string{
-			fmt.Sprintf("FlagID:%d", util.SafeUint(r.FlagID)),
-			fmt.Sprintf("VariantID:%d", util.SafeUint(r.VariantID)),
-			fmt.Sprintf("VariantKey:%s", util.SafeStringWithDefault(r.VariantKey, "null")),
+			"FlagID:" + strconv.FormatInt(r.FlagID, 10),
+			"VariantID:" + strconv.FormatInt(r.VariantID, 10),
+			"VariantKey:" + cmp.Or(r.VariantKey, "null"),
 		},
-		float64(1),
+		1,
 	)
 }
 
@@ -440,13 +426,12 @@ var logEvalResultToPrometheus = func(r *models.EvalResult) {
 		return
 	}
 	config.Global.Prometheus.EvalCounter.WithLabelValues(
-		util.SafeStringWithDefault(r.EvalContext.EntityType, "null"),
-		util.SafeStringWithDefault(r.FlagID, "null"),
-		util.SafeStringWithDefault(r.FlagKey, "null"),
-		util.SafeStringWithDefault(r.VariantID, "null"),
-		util.SafeStringWithDefault(r.VariantKey, "null"),
+		cmp.Or(r.EvalContext.EntityType, "null"),
+		strconv.FormatInt(r.FlagID, 10),
+		cmp.Or(r.FlagKey, "null"),
+		strconv.FormatInt(r.VariantID, 10),
+		cmp.Or(r.VariantKey, "null"),
 	).Inc()
-
 }
 
 var evalSegment = func(
@@ -521,11 +506,13 @@ func debugConstraintMsg(enableDebug bool, expr conditions.Expr, m map[string]any
 var rateLimitMap = sync.Map{}
 
 var rateLimitPerFlagConsoleLogging = func(r *models.EvalResult) {
-	flagID := util.SafeUint(r.FlagID)
-	rl, _ := rateLimitMap.LoadOrStore(flagID, ratelimit.New(
-		config.Config.RateLimiterPerFlagPerSecondConsoleLogging,
-		time.Second,
-	))
+	rl, ok := rateLimitMap.Load(r.FlagID)
+	if !ok {
+		rl, _ = rateLimitMap.LoadOrStore(r.FlagID, ratelimit.New(
+			config.Config.RateLimiterPerFlagPerSecondConsoleLogging,
+			time.Second,
+		))
+	}
 	if !rl.(*ratelimit.RateLimiter).Limit() {
 		jsonStr, _ := json.Marshal(struct{ FlagEvalResult *models.EvalResult }{FlagEvalResult: r})
 		fmt.Println(string(jsonStr))
