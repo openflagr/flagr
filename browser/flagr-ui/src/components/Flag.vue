@@ -67,6 +67,7 @@
       :visible="dialogEditDistributionOpen"
       :flag="flag"
       :initial-distributions="distributionDraft"
+      :saved-rollout-percent="selectedSegment?.savedRolloutPercent"
       @update:visible="dialogEditDistributionOpen = $event"
       @save="(d, onFailure) => flagPage.handleSaveDistribution(page, d, onFailure)"
     />

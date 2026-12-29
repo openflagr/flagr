@@ -305,13 +305,20 @@ export function createSegment(vm: FlagPageVm): void {
 }
 
 export function putSegment(vm: FlagPageVm, segment: Segment, onFailure?: () => void): void {
+  const rolloutPercent = parseInt(String(segment.rolloutPercent), 10)
   runApi(
     vm,
     crudApi.updateSegment(vm.flagId, requireSegmentId(segment), {
       description: segment.description,
-      rolloutPercent: parseInt(String(segment.rolloutPercent), 10),
+      rolloutPercent,
     }),
-    { successMessage: 'segment updated', onFailure },
+    {
+      successMessage: 'segment updated',
+      onSuccess: () => {
+        segment.savedRolloutPercent = rolloutPercent
+      },
+      onFailure,
+    },
   )
 }
 
