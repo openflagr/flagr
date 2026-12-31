@@ -83,6 +83,7 @@ help:
 	@echo "  make ci-integration    Compose integration tests + benchmarks"
 	@echo ""
 	@echo "Other"
+	@echo "  make bump-version      Bump version across spec, generated code, UI (VERSION=x.y.z)"
 	@echo "  make swagger           Regenerate swagger_gen/ (do not hand-edit)"
 	@echo "  make clean             Remove test binaries and build artifacts"
 	@echo "  make vendor            go mod tidy + vendor"
@@ -219,7 +220,12 @@ ci-integration:
 # Maintenance
 # ------------------------------------------------------------------------------
 
-.PHONY: swagger clean all
+.PHONY: bump-version swagger clean all
+
+bump-version:
+	@test -n "$(VERSION)" || (echo "Usage: make bump-version VERSION=x.y.z" && exit 1)
+	@node scripts/bump-version.mjs "$(VERSION)"
+	@$(MAKE) gen
 
 swagger: verify_swagger
 	@echo "Regenerate swagger files"
