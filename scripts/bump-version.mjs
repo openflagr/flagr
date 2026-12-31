@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
-const SWAGGER_VERSION_RE = /^(info:\r?\n(?:[ \t]+.*\r?\n)*?[ \t]+version:[ \t]*)(\S+)/m
+const VERSION_LINE_RE = /^([ \t]+version:[ \t]*)(\S+)([ \t]*)$/
 
 const rawVersion = process.argv[2] ?? ''
 const nextVersion = rawVersion.replace(/^v/, '')
@@ -20,13 +20,32 @@ const repoRoot = resolve(import.meta.dirname, '..')
 
 function updateSwagger(filePath) {
   const original = readFileSync(filePath, 'utf8')
-  const match = original.match(SWAGGER_VERSION_RE)
-  if (!match) {
+  const eol = original.includes('\r\n') ? '\r\n' : '\n'
+  const lines = original.split(/\r?\n/)
+
+  let inInfo = false
+  let previous = null
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (!inInfo) {
+      if (line === 'info:') inInfo = true
+      continue
+    }
+    if (line.length > 0 && !line.startsWith(' ') && !line.startsWith('\t')) {
+      break
+    }
+    const match = line.match(VERSION_LINE_RE)
+    if (match) {
+      previous = match[2]
+      lines[i] = `${match[1]}${nextVersion}${match[3]}`
+      break
+    }
+  }
+
+  if (previous === null) {
     throw new Error(`Could not find info.version in ${filePath}`)
   }
-  const previous = match[2]
-  const updated = original.replace(SWAGGER_VERSION_RE, `$1${nextVersion}`)
-  writeFileSync(filePath, updated, 'utf8')
+  writeFileSync(filePath, lines.join(eol), 'utf8')
   return previous
 }
 
