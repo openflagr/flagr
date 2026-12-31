@@ -8,7 +8,7 @@
 //	  http
 //	Host: localhost
 //	BasePath: /api/v1
-//	Version: 1.2.7
+//	Version: 1.3.0
 //
 //	Consumes:
 //	  - application/json
