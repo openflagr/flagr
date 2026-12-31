@@ -3,6 +3,8 @@ package handler
 import (
 	"fmt"
 	"math"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/dchest/uniuri"
@@ -13,6 +15,7 @@ import (
 	"github.com/openflagr/flagr/swagger_gen/restapi/operations/evaluation"
 	"github.com/prashantv/gostub"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
 
@@ -295,6 +298,190 @@ func TestEvalSegment_NestedEntityContext(t *testing.T) {
 		assert.NotEmpty(t, log)
 		assert.True(t, evalNextSegment)
 	})
+}
+
+func TestEvalSegment_MultiConstraintShortCircuitAndErrors(t *testing.T) {
+	t.Parallel()
+
+	const (
+		rolloutFull = uint(100)
+		flagID      = int64(100)
+	)
+
+	t.Run("short-circuits before missing key in later constraint", func(t *testing.T) {
+		t.Parallel()
+		s := entity.GenFixtureSegment()
+		s.RolloutPercent = rolloutFull
+		s.Constraints = []entity.Constraint{
+			{
+				Property: "country",
+				Operator: models.ConstraintOperatorEQ,
+				Value:    `"US"`,
+			},
+			{
+				Property: "user.missing_field",
+				Operator: models.ConstraintOperatorGT,
+				Value:    "10",
+			},
+		}
+		require.NoError(t, s.PrepareEvaluation())
+
+		vID, log, evalNextSegment := evalSegment(models.EvalContext{
+			EnableDebug:   true,
+			EntityContext: map[string]any{"country": "CA"},
+			EntityID:      "entityID1",
+			EntityType:    "entityType1",
+			FlagID:        flagID,
+		}, s)
+
+		assert.Nil(t, vID)
+		assert.True(t, evalNextSegment)
+		require.NotNil(t, log)
+		assert.Contains(t, log.Msg, "constraint not match")
+	})
+
+	t.Run("null and type mismatch values fall through to next segment", func(t *testing.T) {
+		t.Parallel()
+		s := entity.GenFixtureSegment()
+		s.RolloutPercent = rolloutFull
+		s.Constraints = []entity.Constraint{
+			{
+				Property: "user.age",
+				Operator: models.ConstraintOperatorGTE,
+				Value:    "18",
+			},
+		}
+		require.NoError(t, s.PrepareEvaluation())
+
+		badContexts := []map[string]any{
+			{"user": map[string]any{"age": nil}},
+			{"user": map[string]any{"age": "eighteen"}},
+			{"user": nil},
+		}
+		for _, ctx := range badContexts {
+			vID, log, evalNextSegment := evalSegment(models.EvalContext{
+				EnableDebug:   true,
+				EntityContext: ctx,
+				EntityID:      "entityID1",
+				EntityType:    "entityType1",
+				FlagID:        flagID,
+			}, s)
+
+			assert.Nil(t, vID)
+			assert.True(t, evalNextSegment)
+			require.NotNil(t, log)
+			assert.NotEmpty(t, log.Msg)
+		}
+	})
+}
+
+func TestEvalSegment_ConcurrentSafety(t *testing.T) {
+	t.Parallel()
+
+	const (
+		rolloutFull     = uint(100)
+		flagID          = int64(100)
+		largeNumListLen = 20
+		numWorkers      = 16
+		itersPerWorker  = 100
+		matchingBucket  = 17
+		nonMatchBucket  = 999
+		numScenarios    = 3
+	)
+
+	nums := make([]string, largeNumListLen)
+	for i := 0; i < largeNumListLen; i++ {
+		nums[i] = fmt.Sprintf("%d", i)
+	}
+	largeNumList := "[" + strings.Join(nums, ", ") + "]"
+
+	s := entity.GenFixtureSegment()
+	s.RolloutPercent = rolloutFull
+	s.Constraints = []entity.Constraint{
+		{
+			Property: "user.tier",
+			Operator: models.ConstraintOperatorIN,
+			Value:    `["pro", "enterprise"]`,
+		},
+		{
+			Property: "bucket_id",
+			Operator: models.ConstraintOperatorIN,
+			Value:    largeNumList,
+		},
+		{
+			Property: "items[-1].tag_name",
+			Operator: models.ConstraintOperatorEQ,
+			Value:    `"beta"`,
+		},
+		{
+			Property: "x-tenant-id",
+			Operator: models.ConstraintOperatorEQ,
+			Value:    `"acme"`,
+		},
+		{
+			Property: "@@code",
+			Operator: models.ConstraintOperatorEREG,
+			Value:    `"^OK-\d+$"`,
+		},
+	}
+	require.NoError(t, s.PrepareEvaluation())
+
+	var wg sync.WaitGroup
+	wg.Add(numWorkers)
+	for w := 0; w < numWorkers; w++ {
+		workerID := w
+		go func() {
+			defer wg.Done()
+			for i := 0; i < itersPerWorker; i++ {
+				entityID := fmt.Sprintf("worker-%d-iter-%d", workerID, i)
+				switch (workerID + i) % numScenarios {
+				case 0:
+					vID, _, evalNext := evalSegment(models.EvalContext{
+						EntityContext: map[string]any{
+							"user":        map[string]any{"tier": "pro"},
+							"bucket_id":   float64(matchingBucket),
+							"items":       []any{map[string]any{"tag_name": "alpha"}, map[string]any{"tag_name": "beta"}},
+							"x-tenant-id": "acme",
+							"@@code":      "OK-42",
+						},
+						EntityID:   entityID,
+						EntityType: "user",
+						FlagID:     flagID,
+					}, s)
+					assert.NotNil(t, vID)
+					assert.False(t, evalNext)
+				case 1:
+					vID, _, evalNext := evalSegment(models.EvalContext{
+						EntityContext: map[string]any{
+							"user":        map[string]any{"tier": "pro"},
+							"bucket_id":   float64(nonMatchBucket),
+							"items":       []any{map[string]any{"tag_name": "beta"}},
+							"x-tenant-id": "acme",
+							"@@code":      "OK-42",
+						},
+						EntityID:   entityID,
+						EntityType: "user",
+						FlagID:     flagID,
+					}, s)
+					assert.Nil(t, vID)
+					assert.True(t, evalNext)
+				default:
+					vID, _, evalNext := evalSegment(models.EvalContext{
+						EntityContext: map[string]any{
+							"user":      map[string]any{"tier": "pro"},
+							"bucket_id": "wrong-type",
+						},
+						EntityID:   entityID,
+						EntityType: "user",
+						FlagID:     flagID,
+					}, s)
+					assert.Nil(t, vID)
+					assert.True(t, evalNext)
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 func TestBlankResult_RecordSource(t *testing.T) {
